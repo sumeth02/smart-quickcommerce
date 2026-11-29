@@ -128,11 +128,40 @@ export default function App() {
           <>
             <section className="hero">
               <div>
-                <p className="hero-kicker">Delivering from {catalog.store.name}</p>
-                <h1>Groceries at your door in <span>10 minutes</span></h1>
+                <p className="hero-kicker">⚡ QuickCommerce by QuickBasket</p>
+                <h1>Groceries & essentials in <span>10 minutes</span></h1>
+                <p className="hero-sub">From {catalog.store.name} · Direct to your doorstep</p>
               </div>
-              <div className="hero-badge">⚡ {catalog.store.distanceKm ?? "–"} km away</div>
+              <div className="hero-badges-group">
+                <div className="hero-badge">⚡ {catalog.store.distanceKm ?? "–"} km away</div>
+                <div className="hero-badge highlight">🎉 Free delivery above €30</div>
+              </div>
             </section>
+
+            {/* Zepto-style Category / Deals Quick Highlights */}
+            <div className="zepto-perks-bar">
+              <div className="perk-item">
+                <span className="perk-icon">⏱️</span>
+                <div>
+                  <strong>Superfast Delivery</strong>
+                  <small>Under 10-15 mins</small>
+                </div>
+              </div>
+              <div className="perk-item">
+                <span className="perk-icon">🏷️</span>
+                <div>
+                  <strong>Best Prices & Offers</strong>
+                  <small>Pocket-friendly deals</small>
+                </div>
+              </div>
+              <div className="perk-item">
+                <span className="perk-icon">🥬</span>
+                <div>
+                  <strong>Fresh & Handpicked</strong>
+                  <small>Direct from dark stores</small>
+                </div>
+              </div>
+            </div>
 
             <nav className="categories" aria-label="Categories">
               {["All", ...catalog.categories].map((c) => (

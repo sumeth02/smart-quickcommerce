@@ -34,8 +34,8 @@ export const seedCustomers = () => [
   {
     id: 1,
     name: "Store Admin",
-    email: "admin@quickcommerce.local",
-    passwordHash: "15ed4f84e2557e4a5bdecc1195ee1a03:bfeca306a1b18aa71e8a34476b8b386ffff00a34ef8d64e7220bdd07269db4e49fe17146dd22202686d7b7ab07a2fd444a785251c3b2c9024011ede8708d540b",
+    email: "contact@josephrayar.me",
+    passwordHash: "76db529240db9eeccd1e3322fd6e0db0:a1a7a765045fe22c1d9042d2f6390982644ddb3d65082d0c4a0fea4664caaeddc3782dd3909f048246a8f6ccd72e77bb413befe6dbcd3d9de788e69375e155cd",
     role: "admin",
     createdAt: "2026-01-01T00:00:00.000Z"
   }

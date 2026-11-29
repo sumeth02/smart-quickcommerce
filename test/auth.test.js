@@ -149,7 +149,7 @@ describe("Authentication & Customers API (SCRUM-38)", () => {
   });
 
   describe("/api/customers CRUD", () => {
-    const adminToken = signToken({ id: 1, email: "admin@quickcommerce.local", role: "admin" });
+    const adminToken = signToken({ id: 1, email: "contact@josephrayar.me", role: "admin" });
     const customerToken = signToken({ id: 2, email: "customer@example.com", role: "customer" });
 
     it("requires admin authentication for GET /api/customers", async () => {

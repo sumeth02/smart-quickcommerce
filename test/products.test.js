@@ -2,7 +2,7 @@ import { api } from "./helpers.js";
 import { db, resetDb } from "../src/data/db.js";
 import { signToken } from "../src/services/authService.js";
 
-const adminToken = signToken({ id: 1, email: "admin@quickcommerce.local", role: "admin" });
+const adminToken = signToken({ id: 1, email: "contact@josephrayar.me", role: "admin" });
 const customerToken = signToken({ id: 2, email: "customer@example.com", role: "customer" });
 
 beforeEach(() => resetDb());
