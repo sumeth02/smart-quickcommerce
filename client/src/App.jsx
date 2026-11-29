@@ -6,6 +6,7 @@ import CartPanel from "./components/CartPanel.jsx";
 import OrderTracking from "./components/OrderTracking.jsx";
 import ViewTabs from "./components/ViewTabs.jsx";
 import PickerPage from "./pages/PickerPage.jsx";
+import AdminPage from "./pages/AdminPage.jsx";
 
 export const LOCATIONS = [
   { label: "La Défense", lat: 48.8925, lng: 2.2365 },
@@ -74,6 +75,27 @@ export default function App() {
       <div className="app">
         <ViewTabs view={view} onChange={setView} />
         <PickerPage />
+      </div>
+    );
+  }
+
+  if (view === "admin") {
+    return (
+      <div className="app">
+        <Header
+          location={location}
+          locations={LOCATIONS}
+          onLocationChange={setLocation}
+          store={catalog?.store}
+          search={search}
+          onSearch={setSearch}
+          cartCount={cartCount}
+          cartTotal={cartTotal}
+          onOpenCart={() => setCartOpen(true)}
+          onOpenOrders={() => setTrackingId("list")}
+        />
+        <ViewTabs view={view} onChange={setView} />
+        <AdminPage />
       </div>
     );
   }

@@ -30,6 +30,17 @@ export const seedProducts = () => [
   { id: 20, name: "Dish Soap (500 ml)", category: "Household", price: 2.15, unit: "500 ml", emoji: "🧼" }
 ];
 
+export const seedCustomers = () => [
+  {
+    id: 1,
+    name: "Store Admin",
+    email: "admin@quickcommerce.local",
+    passwordHash: "15ed4f84e2557e4a5bdecc1195ee1a03:bfeca306a1b18aa71e8a34476b8b386ffff00a34ef8d64e7220bdd07269db4e49fe17146dd22202686d7b7ab07a2fd444a785251c3b2c9024011ede8708d540b",
+    role: "admin",
+    createdAt: "2026-01-01T00:00:00.000Z"
+  }
+];
+
 // One inventory row per (darkStore, product). lowStockThreshold drives low-stock alerts.
 export const seedInventory = () => {
   const rows = [];

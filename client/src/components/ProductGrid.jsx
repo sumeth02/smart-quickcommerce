@@ -9,7 +9,17 @@ export default function ProductGrid({ products, cart, onChange }) {
         const low = p.stock > 0 && p.stock <= 5;
         return (
           <article key={p.id} className={p.inStock ? "card" : "card out"}>
-            <div className="card-img" aria-hidden="true">{p.emoji}</div>
+            <div className="card-img" aria-hidden="true">
+              {p.imageUrl ? (
+                <img
+                  src={p.imageUrl}
+                  alt={p.name}
+                  style={{ width: "100%", height: "100%", objectFit: "contain", borderRadius: "8px" }}
+                />
+              ) : (
+                p.emoji
+              )}
+            </div>
             <span className="eta">⏱ 10 MINS</span>
             <h3>{p.name}</h3>
             <p className="unit">{p.unit}</p>

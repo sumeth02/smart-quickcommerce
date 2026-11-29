@@ -1,5 +1,5 @@
 import express from "express";
-import { db, nextId } from "../data/db.js";
+import { db, nextId, saveDbToFile } from "../data/db.js";
 import {
   hashPassword,
   verifyPassword,
@@ -36,14 +36,16 @@ router.post("/register", (req, res) => {
     id: nextId(db.customers),
     name: name.trim(),
     email: normalizedEmail,
+    role: "customer",
     phone: typeof phone === "string" && phone.trim() ? phone.trim() : null,
     passwordHash: hashPassword(password),
     createdAt: new Date().toISOString()
   };
 
   db.customers.push(customer);
+  saveDbToFile();
 
-  const token = signToken({ id: customer.id, email: customer.email, name: customer.name });
+  const token = signToken({ id: customer.id, email: customer.email, name: customer.name, role: customer.role });
   res.status(201).json({ customer: sanitizeCustomer(customer), token });
 });
 
@@ -61,7 +63,12 @@ router.post("/login", (req, res) => {
     throw new HttpError(401, "Invalid email or password");
   }
 
-  const token = signToken({ id: customer.id, email: customer.email, name: customer.name });
+  const token = signToken({
+    id: customer.id,
+    email: customer.email,
+    name: customer.name,
+    role: customer.role || "customer"
+  });
   res.json({ customer: sanitizeCustomer(customer), token });
 });
 

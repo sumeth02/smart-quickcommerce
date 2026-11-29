@@ -1,8 +1,14 @@
 // Thin wrapper around the SQGS REST API.
 async function request(path, options = {}) {
+  const token = typeof localStorage !== "undefined" ? localStorage.getItem("token") : null;
+  const headers = {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...options.headers
+  };
   const res = await fetch(path, {
-    headers: { "Content-Type": "application/json" },
     ...options,
+    headers,
     body: options.body ? JSON.stringify(options.body) : undefined
   });
   if (res.status === 204) return null;
@@ -23,6 +29,17 @@ export const api = {
   getOrder: (id) => request(`/api/orders/${id}`),
   myOrders: (customerId) => request(`/api/orders?customerId=${encodeURIComponent(customerId)}`),
   cancelOrder: (id) => request(`/api/orders/${id}`, { method: "DELETE" }),
+  // Admin helpers
+  fetchAllUsers: () => request("/api/customers"),
+  fetchProducts: () => request("/api/products"),
+  createProduct: (data) => request("/api/products", { method: "POST", body: data }),
+  updateProduct: (id, data) => request(`/api/products/${id}`, { method: "PUT", body: data }),
+  deleteProduct: (id) => request(`/api/products/${id}`, { method: "DELETE" }),
+  fetchInventory: (params = {}) => {
+    const qs = new URLSearchParams(params).toString();
+    return request(`/api/inventory${qs ? `?${qs}` : ""}`);
+  },
+  updateInventory: (id, data) => request(`/api/inventory/${id}`, { method: "PUT", body: data }),
   // Auth (Joseph – SCRUM-38)
   register: (data) => request("/api/auth/register", { method: "POST", body: data }).then(saveSession),
   login: (email, password) => request("/api/auth/login", { method: "POST", body: { email, password } }).then(saveSession),

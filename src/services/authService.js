@@ -89,6 +89,7 @@ export function sanitizeCustomer(customer) {
     id: customer.id,
     name: customer.name,
     email: customer.email,
+    role: customer.role || "customer",
     phone: customer.phone ?? null,
     createdAt: customer.createdAt
   };

@@ -1,5 +1,6 @@
 import express from "express";
-import { db } from "../data/db.js";
+import { db, saveDbToFile } from "../data/db.js";
+import { requireAuth, requireAdmin } from "../middleware/auth.js";
 import { sanitizeCustomer } from "../services/authService.js";
 import { badRequest, conflict, notFound, parseId } from "../utils/httpError.js";
 
@@ -37,7 +38,7 @@ function validateCustomerUpdate(body, currentId) {
 }
 
 // GET /api/customers
-router.get("/", (_req, res) => {
+router.get("/", requireAuth, requireAdmin, (_req, res) => {
   res.json(db.customers.map(sanitizeCustomer));
 });
 
@@ -51,6 +52,7 @@ router.get("/:id", (req, res) => {
 router.put("/:id", (req, res) => {
   const customer = findCustomer(parseId(req.params.id));
   Object.assign(customer, validateCustomerUpdate(req.body, customer.id));
+  saveDbToFile();
   res.json(sanitizeCustomer(customer));
 });
 
@@ -59,6 +61,7 @@ router.delete("/:id", (req, res) => {
   const id = parseId(req.params.id);
   findCustomer(id);
   db.customers = db.customers.filter((c) => c.id !== id);
+  saveDbToFile();
   res.status(204).end();
 });
 
