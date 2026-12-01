@@ -1,7 +1,7 @@
-import { api, NEAR_BASTILLE, FAR_AWAY } from "./helpers.js";
-import { db, resetDb } from "../src/data/db.js";
+import { api, useTestDb, NEAR_BASTILLE, FAR_AWAY } from "./helpers.js";
+import { db } from "../src/data/db.js";
 
-beforeEach(() => resetDb());
+useTestDb();
 
 describe("Dark stores API", () => {
   it("GET /api/darkstores returns all stores", async () => {
@@ -37,7 +37,7 @@ describe("Dark stores API", () => {
     const res = await api().post("/api/darkstores").send({ name: "Dark Store - Nation", address: "Place de la Nation", lat: 48.848, lng: 2.3959 });
     expect(res.status).toBe(201);
     expect(res.body.radiusKm).toBe(3);
-    expect(db.inventory.filter((r) => r.darkStoreId === res.body.id)).toHaveLength(db.products.length);
+    expect(db.inventory.filter((r) => r.darkStoreId === res.body.id)).toHaveLength(20);
   });
 
   it("POST validates fields", async () => {
