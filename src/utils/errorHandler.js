@@ -1,6 +1,8 @@
 // Global error handler (Lab 4 DEVOPS-3, Lab 6 §1.4).
 export function errorHandler(err, _req, res, _next) {
-  const status = Number.isInteger(err?.status) ? err.status : 500;
+  let status = Number.isInteger(err?.status) ? err.status : 500;
+  // Mongoose schema validation or bad ObjectId -> client error, not a crash.
+  if (err?.name === "ValidationError" || err?.name === "CastError") status = 400;
   const body = {
     error: true,
     message: err?.message || "Internal server error"

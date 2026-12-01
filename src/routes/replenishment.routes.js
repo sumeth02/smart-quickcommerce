@@ -3,6 +3,8 @@ import express from "express";
 import { db, nextId } from "../data/db.js";
 import { badRequest, conflict, notFound, parseId } from "../utils/httpError.js";
 import { checkLowStock } from "../services/alertService.js";
+import Product from "../models/product.model.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 
 const router = express.Router();
 
@@ -16,12 +18,16 @@ router.get("/", (_req, res) => res.json(db.replenishments));
 
 router.get("/:id", (req, res) => res.json(findReplenishment(parseId(req.params.id))));
 
-router.post("/", (req, res) => {
+router.post("/", asyncHandler(async (req, res) => {
   const { darkStoreId, items } = req.body ?? {};
   if (!db.darkStores.some((s) => s.id === darkStoreId)) throw badRequest("darkStoreId does not exist");
   if (!Array.isArray(items) || items.length === 0) throw badRequest("items must be a non-empty array");
+  // Products live in MongoDB since Lab 7: load the ids that exist in one query.
+  const requestedIds = items.map((item) => item?.productId).filter(Number.isInteger);
+  const found = await Product.find({ id: { $in: requestedIds } }).select("id").lean();
+  const existingIds = new Set(found.map((p) => p.id));
   for (const item of items) {
-    if (!db.products.some((p) => p.id === item?.productId)) throw badRequest("productId does not exist");
+    if (!existingIds.has(item?.productId)) throw badRequest("productId does not exist");
     if (!Number.isInteger(item.quantity) || item.quantity <= 0) {
       throw badRequest("quantity must be a positive integer");
     }
@@ -35,7 +41,7 @@ router.post("/", (req, res) => {
   };
   db.replenishments.push(replenishment);
   res.status(201).json(replenishment);
-});
+}));
 
 router.put("/:id/ship", (req, res) => {
   const replenishment = findReplenishment(parseId(req.params.id));

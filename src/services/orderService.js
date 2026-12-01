@@ -1,6 +1,7 @@
 // Order placement, quick checkout and order lifecycle (SCRUM-15, SCRUM-17, SCRUM-18).
 
 import { db, nextId } from "../data/db.js";
+import Product from "../models/product.model.js";
 import { badRequest, conflict, notFound, HttpError } from "../utils/httpError.js";
 import { distanceKm, findNearestStore, isValidCoordinate } from "../utils/geo.js";
 import { calculateDeliveryFee } from "./deliveryFee.js";
@@ -65,13 +66,16 @@ function resolveStore(darkStoreId, address) {
 }
 
 /** Prices the basket without changing anything — used by "see the fee before paying". */
-export function buildQuote({ darkStoreId, address, items }) {
+export async function buildQuote({ darkStoreId, address, items }) {
   const lines = normaliseItems(items);
   const { store, distanceKm: distance } = resolveStore(darkStoreId, address);
   if (!store.isOpen) throw conflict("This dark store is currently closed");
 
+  const products = await Product.find({ id: { $in: lines.map((l) => l.productId) } }).lean();
+  const byId = new Map(products.map((p) => [p.id, p]));
+
   const pricedLines = lines.map(({ productId, quantity }) => {
-    const product = db.products.find((p) => p.id === productId);
+    const product = byId.get(productId);
     if (!product) throw notFound(`Product ${productId} not found`);
     return {
       productId,
@@ -103,11 +107,11 @@ export function buildQuote({ darkStoreId, address, items }) {
   };
 }
 
-export function createOrder({ customerId, darkStoreId, address, items, payment }) {
+export async function createOrder({ customerId, darkStoreId, address, items, payment }) {
   if (!customerId) throw badRequest("customerId is required");
   validatePayment(payment);
 
-  const quote = buildQuote({ darkStoreId, address, items });
+  const quote = await buildQuote({ darkStoreId, address, items });
   reserveStock(quote.darkStoreId, quote.items);
 
   const orderId = nextId(db.orders);

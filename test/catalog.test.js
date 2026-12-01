@@ -1,8 +1,7 @@
-import { api, NEAR_BASTILLE, FAR_AWAY } from "./helpers.js";
-import { resetDb } from "../src/data/db.js";
+import { api, useTestDb, NEAR_BASTILLE, FAR_AWAY } from "./helpers.js";
 import { getStockRow } from "../src/services/stockService.js";
 
-beforeEach(() => resetDb());
+useTestDb();
 
 describe("Catalog (localized browsing)", () => {
   it("returns products with live stock for a store", async () => {

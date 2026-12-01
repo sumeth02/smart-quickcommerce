@@ -13,14 +13,18 @@
     "lint:fix": "eslint . --fix",
     "client:install": "npm --prefix client install",
     "client:dev": "npm --prefix client run dev",
-    "client:build": "npm --prefix client run build"
+    "client:build": "npm --prefix client run build",
+    "test:unit": "vitest run test/unit",
+    "test:integration": "vitest run --exclude \"test/unit/**\""
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "cors": "^2.8.5",
-    "express": "^4.21.2"
+    "dotenv": "^16.6.1",
+    "express": "^4.21.2",
+    "mongoose": "^8.24.11"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

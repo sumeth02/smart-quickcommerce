@@ -1,7 +1,10 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { api, NEAR_BASTILLE } from "./helpers.js";
+import { api, useTestDb, NEAR_BASTILLE } from "./helpers.js";
 import { resetDb, db } from "../src/data/db.js";
 import { getDemandMultiplier, calculateDeliveryFee } from "../src/services/deliveryFee.js";
+
+// Products are stored in MongoDB (Lab 7): connect to the test database.
+useTestDb();
 
 describe("Dynamic Delivery Fees API (SCRUM-39)", () => {
   beforeEach(() => {

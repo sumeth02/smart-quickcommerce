@@ -1,8 +1,8 @@
-import { api, NEAR_BASTILLE, FAR_AWAY } from "./helpers.js";
-import { db, resetDb } from "../src/data/db.js";
+import { api, useTestDb, NEAR_BASTILLE, FAR_AWAY } from "./helpers.js";
+import { db } from "../src/data/db.js";
 import { getStockRow } from "../src/services/stockService.js";
 
-beforeEach(() => resetDb());
+useTestDb();
 
 const checkout = (overrides = {}) => ({
   customerId: "c1",

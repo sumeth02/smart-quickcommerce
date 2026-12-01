@@ -1,4 +1,4 @@
-﻿import authRoutes from './routes/auth.routes.js';
+import authRoutes from './routes/auth.routes.js';
 import customerRoutes from './routes/customers.routes.js';
 import feeRoutes from './routes/fees.routes.js';
 import express from "express";

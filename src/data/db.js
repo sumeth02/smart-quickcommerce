@@ -1,9 +1,11 @@
-﻿// In-memory database shared by every module.
+// In-memory database shared by every module.
+// Products moved to MongoDB Atlas in Lab 7 (src/models/product.model.js);
+// dark stores, inventory, orders and payments are still kept here for now.
 // Each collection is a plain array; resetDb() restores the seed (used by tests).
 // Team modules (auth, inventory alerts, picker, riders, deliveries, fees) add
 // their own collections here.
 
-import { seedDarkStores, seedProducts, seedInventory } from "./seed.js";
+import { seedDarkStores, seedInventory } from "./seed.js";
 
 export const defaultFeeConfig = {
   baseFee: 1.99,
@@ -17,7 +19,6 @@ export const feeConfig = { ...defaultFeeConfig };
 
 export const db = {
   darkStores: [],
-  products: [],
   inventory: [],
   orders: [],
   payments: [],
@@ -50,7 +51,6 @@ export function resetDb() {
     }))
   );
   db.deliveries = [];
-  db.products = seedProducts();
   db.inventory = seedInventory();
   db.orders = [];
   db.payments = [];
