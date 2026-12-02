@@ -1,6 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import authRoutes from './routes/auth.routes.js';
 import customerRoutes from './routes/customers.routes.js';
 import feeRoutes from './routes/fees.routes.js';
@@ -20,27 +17,12 @@ import riderRoutes from "./routes/riders.routes.js";
 import deliveryRoutes from "./routes/deliveries.routes.js";
 import { errorHandler, notFoundHandler } from "./utils/errorHandler.js";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const clientDistDir = path.resolve(__dirname, "../client/dist");
-const clientIndexPath = path.join(clientDistDir, "index.html");
-
-function wantsHtml(req) {
-  return Boolean(req.headers.accept && req.headers.accept.includes("text/html"));
-}
-
 const app = express();
 
 app.use(cors());
 app.use(express.json());
-app.use(express.static(clientDistDir, { index: false }));
 
-app.get("/", (req, res) => {
-  if (wantsHtml(req) && fs.existsSync(clientIndexPath)) {
-    return res.sendFile(clientIndexPath);
-  }
-  return res.json({ name: "Smart Quick-Commerce Grocery System API", docs: "/api" });
-});
+app.get("/", (_req, res) => res.json({ name: "Smart Quick-Commerce Grocery System API", docs: "/api" }));
 app.get("/api", (_req, res) =>
   res.json({
     endpoints: [
@@ -73,13 +55,6 @@ app.use("/api/picker", pickerRoutes);
 app.use("/api/pickers", pickerStaffRoutes);
 app.use("/api/riders", riderRoutes);
 app.use("/api/deliveries", deliveryRoutes);
-
-app.use((req, res, next) => {
-  if (req.method === "GET" && !req.path.startsWith("/api") && wantsHtml(req) && fs.existsSync(clientIndexPath)) {
-    return res.sendFile(clientIndexPath);
-  }
-  return next();
-});
 
 app.use(notFoundHandler);
 app.use(errorHandler);

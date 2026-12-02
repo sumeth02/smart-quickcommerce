@@ -1,9 +1,4 @@
-import fs from "node:fs";
-import path from "node:path";
 import { api } from "./helpers.js";
-
-const clientDistDir = path.resolve(process.cwd(), "client/dist");
-const clientIndexPath = path.join(clientDistDir, "index.html");
 
 describe("Platform routes", () => {
   it("GET / returns API name", async () => {
@@ -46,31 +41,5 @@ describe("Platform routes", () => {
     const res = await api().get("/nope");
     expect(res.status).toBe(404);
     expect(res.body.error).toBe(true);
-  });
-
-  it("serves client HTML on / and SPA routes for browser Accept headers when built", async () => {
-    const existed = fs.existsSync(clientIndexPath);
-    if (!existed) {
-      fs.mkdirSync(clientDistDir, { recursive: true });
-      fs.writeFileSync(clientIndexPath, "<!doctype html><html><body>SQGS</body></html>", "utf8");
-    }
-
-    try {
-      const rootHtml = await api().get("/").set("Accept", "text/html");
-      expect(rootHtml.status).toBe(200);
-      expect(rootHtml.headers["content-type"]).toMatch(/text\/html/);
-
-      const spaHtml = await api().get("/admin").set("Accept", "text/html");
-      expect(spaHtml.status).toBe(200);
-      expect(spaHtml.headers["content-type"]).toMatch(/text\/html/);
-
-      const apiNotFound = await api().get("/api/nope").set("Accept", "text/html");
-      expect(apiNotFound.status).toBe(404);
-      expect(apiNotFound.body.error).toBe(true);
-    } finally {
-      if (!existed) {
-        fs.rmSync(clientDistDir, { recursive: true, force: true });
-      }
-    }
   });
 });

@@ -53,3 +53,29 @@ jobs:
         run: npm --prefix client install
       - name: Build React client
         run: npm --prefix client run build
+
+  deploy:
+    needs: [build-and-test, client-build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GCP VM (ivm1)
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+          VM_USER: ${{ secrets.VM_USER }}
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+        run: |
+          if [ -z "$VM_HOST" ] || [ -z "$VM_USER" ] || [ -z "$VM_SSH_KEY" ]; then
+            echo "VM_HOST / VM_USER / VM_SSH_KEY secrets not set yet — skipping live deploy."
+            exit 0
+          fi
+
+          if ! nc -z -w 8 "$VM_HOST" 22; then
+            echo "VM $VM_HOST is currently turned off — ivm1 will auto-pull main on next boot."
+            exit 0
+          fi
+
+          mkdir -p ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 "${VM_USER}@${VM_HOST}" "/home/joseph/deploy-sqgs.sh --force"

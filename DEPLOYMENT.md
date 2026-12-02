@@ -1,64 +1,116 @@
-# Google Cloud Auto-Deployment (No Docker)
+# Auto-Deploy to GCP VM (`ivm1` / `gcp.josephrayar.me`)
 
-Every push or pull-request merge into `main` on `sumeth02/smart-quickcommerce` automatically builds and deploys the app live to **Google Cloud Run** using **Google Cloud Build** and **Buildpacks** (no `Dockerfile`).
+Whenever code is pushed or merged into `main`:
+1. **If `ivm1` is ON:** GitHub Actions runs tests + client build, then SSHes into `ivm1` and updates the live app immediately.
+2. **If `ivm1` was OFF:** When you turn `ivm1` back ON in Google Cloud, a systemd boot service automatically pulls `main`, builds the React client, and restarts PM2 (`quickcommerce`).
 
-## How it works
+---
 
-1. [package.json](package.json) defines `"gcp-build": "npm --prefix client ci && npm --prefix client run build"` so Google Cloud Buildpacks installs client dependencies and builds `client/dist/` before running `npm start` (`node src/server.js`).
-2. [src/app.js](src/app.js) serves the built React app (`client/dist`) for browser requests (`Accept: text/html`) alongside all `/api/*`, `/health`, `/version`, and `/info` endpoints.
-3. [cloudbuild.yaml](cloudbuild.yaml) runs automatically on `main`:
-   - Runs `npm ci`, `npm run lint`, and `npm run test:unit`.
-   - Ensures the Artifact Registry repository (`smart-quickcommerce` in `europe-west1`) exists.
-   - Builds the app with `gcr.io/k8s-skaffold/pack` (`gcr.io/buildpacks/builder:google-24`, no `Dockerfile`).
-   - Deploys the new revision live to Cloud Run (`--allow-unauthenticated`).
+## One-time setup on `ivm1`
 
-## One-time Google Cloud setup
+Click **SSH** next to `ivm1` in Google Cloud Console and run these steps once.
 
-### 1. Enable APIs and grant Cloud Build permissions
+### 1. Create `.env` with your MongoDB Atlas URL (required by `main`)
 
-Run in Google Cloud Shell (or local `gcloud`), replacing `YOUR_PROJECT_ID`:
+`main` connects to MongoDB Atlas on startup (`src/server.js`). Replace `<your-mongodb-atlas-uri>` with your real Atlas connection string:
 
 ```bash
-export PROJECT_ID="YOUR_PROJECT_ID"
-export REGION="europe-west1"
-
-gcloud config set project "$PROJECT_ID"
-
-gcloud services enable \
-  cloudbuild.googleapis.com \
-  run.googleapis.com \
-  artifactregistry.googleapis.com
-
-PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format="value(projectNumber)")
-CB_SA="${PROJECT_NUMBER}@cloudbuild.gserviceaccount.com"
-
-for ROLE in roles/run.admin roles/iam.serviceAccountUser roles/artifactregistry.admin; do
-  gcloud projects add-iam-policy-binding "$PROJECT_ID" \
-    --member="serviceAccount:${CB_SA}" \
-    --role="$ROLE"
-done
+sudo -u joseph tee /home/joseph/smart-quickcommerce/.env >/dev/null <<'EOF'
+MONGO_URI=<your-mongodb-atlas-uri>
+PORT=3000
+EOF
 ```
 
-> **Note:** If your Cloud Build trigger uses `${PROJECT_NUMBER}-compute@developer.gserviceaccount.com` instead of `@cloudbuild.gserviceaccount.com`, either select `${PROJECT_NUMBER}@cloudbuild.gserviceaccount.com` on the trigger or grant the three roles above to that service account.
+### 2. Create the auto-deploy script (`/home/joseph/deploy-sqgs.sh`)
 
-### 2. Connect GitHub and create the `main` trigger
+```bash
+sudo -u joseph tee /home/joseph/deploy-sqgs.sh >/dev/null <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
 
-1. Open **Google Cloud Console → Cloud Build → Triggers**.
-2. Click **Connect repository** → **GitHub** → select `sumeth02/smart-quickcommerce`.
-3. Click **Create trigger**:
-   - **Name:** `deploy-main-to-cloud-run`
-   - **Event:** Push to a branch
-   - **Source branch:** `^main$`
-   - **Configuration:** Cloud Build configuration file (`cloudbuild.yaml`)
+export PATH="/usr/local/bin:/usr/bin:/bin:$HOME/.npm-global/bin:$PATH"
+if [ -s "$HOME/.nvm/nvm.sh" ]; then
+  . "$HOME/.nvm/nvm.sh"
+fi
 
-### 3. Set `MONGO_URI` on Cloud Run (required at startup)
+APP_DIR="/home/joseph/smart-quickcommerce"
+FORCE="${1:-}"
 
-Because [src/server.js](src/server.js) connects to MongoDB Atlas (`process.env.MONGO_URI`) on boot, set `MONGO_URI` once on the Cloud Run service (future Cloud Build deployments preserve existing env vars):
+cd "$APP_DIR"
+git fetch origin main
 
-1. Open **Google Cloud Console → Cloud Run → `smart-quickcommerce`** (or run once after the first deploy):
-   ```bash
-   gcloud run services update smart-quickcommerce \
-     --region=europe-west1 \
-     --set-env-vars="MONGO_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/sqgs?retryWrites=true&w=majority"
-   ```
-2. In **MongoDB Atlas → Network Access**, allow access from `0.0.0.0/0` (since Cloud Run uses dynamic outbound IPs unless a VPC connector is configured).
+LOCAL_SHA=$(git rev-parse HEAD 2>/dev/null || echo "")
+REMOTE_SHA=$(git rev-parse origin/main)
+if [ "$FORCE" != "--force" ] && [ "$LOCAL_SHA" = "$REMOTE_SHA" ] && [ -d node_modules ] && [ -d client/dist ]; then
+  echo "Already up to date at $REMOTE_SHA"
+  exit 0
+fi
+
+git ls-files --error-unmatch client/package-lock.json >/dev/null 2>&1 || rm -f client/package-lock.json
+git checkout -f main 2>/dev/null || git checkout -B main origin/main
+git reset --hard origin/main
+
+npm ci --omit=dev
+npm --prefix client ci
+npm --prefix client run build
+
+if pm2 describe quickcommerce >/dev/null 2>&1; then
+  pm2 reload quickcommerce --update-env || pm2 restart quickcommerce --update-env
+else
+  pm2 start src/server.js --name quickcommerce
+fi
+pm2 save
+EOF
+
+sudo chmod +x /home/joseph/deploy-sqgs.sh
+```
+
+### 3. Enable auto-pull on VM startup (handles pushes made while `ivm1` was off)
+
+```bash
+sudo tee /etc/systemd/system/sqgs-autodeploy.service >/dev/null <<'EOF'
+[Unit]
+Description=Pull latest main and build SQGS on boot
+After=network-online.target pm2-joseph.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=joseph
+Environment=HOME=/home/joseph
+ExecStart=/home/joseph/deploy-sqgs.sh
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable sqgs-autodeploy.service
+```
+
+### 4. Create the SSH deploy key for GitHub Actions
+
+```bash
+sudo -u joseph mkdir -p /home/joseph/.ssh
+sudo -u joseph chmod 700 /home/joseph/.ssh
+sudo -u joseph ssh-keygen -t ed25519 -f /home/joseph/.ssh/github_deploy -N "" -C "github-actions-deploy"
+sudo -u joseph sh -c 'cat /home/joseph/.ssh/github_deploy.pub >> /home/joseph/.ssh/authorized_keys'
+sudo -u joseph chmod 600 /home/joseph/.ssh/authorized_keys
+sudo cat /home/joseph/.ssh/github_deploy
+```
+
+Copy the **entire private key** output (`-----BEGIN OPENSSH PRIVATE KEY-----` through `-----END OPENSSH PRIVATE KEY-----`).
+
+---
+
+## One-time setup on GitHub
+
+Open **`https://github.com/sumeth02/smart-quickcommerce/settings/secrets/actions`** and add these 3 **Repository secrets**:
+
+| Secret name | Value |
+|---|---|
+| `VM_HOST` | `34.20.184.187` |
+| `VM_USER` | `joseph` |
+| `VM_SSH_KEY` | The private key printed in step 4 |
+
+> **Tip:** If you turn `ivm1` off and on often, promote `34.20.184.187` to a **Static external IP** in GCP (**VPC network → IP addresses**) so the IP never changes.
