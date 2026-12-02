@@ -2,12 +2,13 @@
 import express from "express";
 import { db } from "../data/db.js";
 import { badRequest, parseId } from "../utils/httpError.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 import { buildQuote, createOrder, getOrder, updateOrderStatus, ORDER_STATUS } from "../services/orderService.js";
 
 const router = express.Router();
 
 // POST /api/orders/quote — price the basket and show the delivery fee before paying.
-router.post("/quote", (req, res) => res.json(buildQuote(req.body ?? {})));
+router.post("/quote", asyncHandler(async (req, res) => res.json(await buildQuote(req.body ?? {}))));
 
 // GET /api/orders?customerId=c1&status=PLACED&darkStoreId=1
 router.get("/", (req, res) => {
@@ -22,10 +23,10 @@ router.get("/", (req, res) => {
 router.get("/:id", (req, res) => res.json(getOrder(parseId(req.params.id))));
 
 // POST /api/orders — quick checkout: validates stock, takes payment, confirms the order.
-router.post("/", (req, res) => {
-  const order = createOrder(req.body ?? {});
+router.post("/", asyncHandler(async (req, res) => {
+  const order = await createOrder(req.body ?? {});
   res.status(201).json({ message: "Order confirmed", order });
-});
+}));
 
 // PUT /api/orders/:id — { status } moves the order along its lifecycle.
 router.put("/:id", (req, res) => {

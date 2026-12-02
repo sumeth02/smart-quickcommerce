@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { api } from "./helpers.js";
+import { api, useTestDb } from "./helpers.js";
 import { db, resetDb } from "../src/data/db.js";
+
+// Products are stored in MongoDB (Lab 7): connect to the test database.
+useTestDb();
 
 beforeEach(() => resetDb());
 

@@ -1,6 +1,8 @@
 // Localized inventory browsing (SCRUM-14): products of ONE dark store with live stock.
 import express from "express";
 import { db } from "../data/db.js";
+import Product from "../models/product.model.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 import { badRequest, notFound } from "../utils/httpError.js";
 import { findNearestStore, isValidCoordinate } from "../utils/geo.js";
 import { getAvailableQuantity } from "../services/stockService.js";
@@ -8,7 +10,7 @@ import { getAvailableQuantity } from "../services/stockService.js";
 const router = express.Router();
 
 // GET /api/catalog?storeId=2  or  /api/catalog?lat=48.85&lng=2.37  [&category=...&q=...&inStock=true]
-router.get("/", (req, res) => {
+router.get("/", asyncHandler(async (req, res) => {
   const { storeId, lat, lng, category, q, inStock } = req.query;
   let store;
   let distance = null;
@@ -27,16 +29,16 @@ router.get("/", (req, res) => {
     throw badRequest("Provide storeId or lat/lng");
   }
 
-  let products = db.products.map((p) => {
+  const docs = await Product.find().byCategory(category).search(q).sort({ id: 1 });
+  let products = docs.map((doc) => {
+    const p = doc.toJSON();
     const stock = getAvailableQuantity(store.id, p.id);
     return { ...p, stock, inStock: stock > 0 };
   });
-  if (category) products = products.filter((p) => p.category === category);
-  if (q) products = products.filter((p) => p.name.toLowerCase().includes(String(q).toLowerCase()));
   if (inStock === "true") products = products.filter((p) => p.inStock);
 
-  const categories = [...new Set(db.products.map((p) => p.category))];
+  const categories = await Product.distinct("category");
   res.json({ store: { ...store, distanceKm: distance }, categories, products });
-});
+}));
 
 export default router;

@@ -3,6 +3,8 @@ import express from "express";
 import { db, nextId } from "../data/db.js";
 import { badRequest, conflict, notFound, parseId } from "../utils/httpError.js";
 import { checkLowStock } from "../services/alertService.js";
+import Product from "../models/product.model.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 
 const router = express.Router();
 
@@ -43,10 +45,11 @@ router.put("/alerts/:id/resolve", (req, res) => {
 
 router.get("/:id", (req, res) => res.json(findRow(parseId(req.params.id))));
 
-router.post("/", (req, res) => {
+router.post("/", asyncHandler(async (req, res) => {
   const { darkStoreId, productId, quantity = 0, lowStockThreshold = 5 } = req.body ?? {};
   if (!db.darkStores.some((s) => s.id === darkStoreId)) throw badRequest("darkStoreId does not exist");
-  if (!db.products.some((p) => p.id === productId)) throw badRequest("productId does not exist");
+  // Products live in MongoDB since Lab 7.
+  if (!Number.isInteger(productId) || !(await Product.exists({ id: productId }))) throw badRequest("productId does not exist");
   if (!isNonNegativeInt(quantity)) throw badRequest("quantity must be an integer >= 0");
   if (!isNonNegativeInt(lowStockThreshold)) throw badRequest("lowStockThreshold must be an integer >= 0");
   if (db.inventory.some((r) => r.darkStoreId === darkStoreId && r.productId === productId)) {
@@ -56,7 +59,7 @@ router.post("/", (req, res) => {
   db.inventory.push(row);
   checkLowStock(row);
   res.status(201).json(row);
-});
+}));
 
 router.put("/:id", (req, res) => {
   const row = findRow(parseId(req.params.id));
