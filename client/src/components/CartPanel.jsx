@@ -68,7 +68,13 @@ export default function CartPanel({ cart, products, store, location, customerId,
                 if (!p) return null;
                 return (
                   <li key={productId}>
-                    <span className="line-emoji">{p.emoji}</span>
+                    {p.imageUrl ? (
+                      <img src={p.imageUrl} alt={p.name} className="line-photo" />
+                    ) : (
+                      <span className="line-placeholder" aria-hidden="true">
+                        {p.name.slice(0, 2).toUpperCase()}
+                      </span>
+                    )}
                     <div className="line-info"><strong>{p.name}</strong><small>{p.unit}</small></div>
                     <div className="stepper small">
                       <button onClick={() => onChange(productId, -1)}>−</button>

@@ -69,9 +69,23 @@ productSchema.statics.resetToSeed = async function resetToSeed() {
   await this.insertMany(seedProducts());
 };
 
-/** Loads the seed products only when the collection is empty (used at server start). */
+/** Loads the seed products when empty, and backfills missing imageUrl on existing seed products. */
 productSchema.statics.seedIfEmpty = async function seedIfEmpty() {
-  if ((await this.estimatedDocumentCount()) === 0) await this.insertMany(seedProducts());
+  const seeds = seedProducts();
+  if ((await this.estimatedDocumentCount()) === 0) {
+    await this.insertMany(seeds);
+    return;
+  }
+  await this.bulkWrite(
+    seeds
+      .filter((p) => p.imageUrl)
+      .map((p) => ({
+        updateOne: {
+          filter: { id: p.id, $or: [{ imageUrl: { $exists: false } }, { imageUrl: "" }] },
+          update: { $set: { imageUrl: p.imageUrl } }
+        }
+      }))
+  );
 };
 
 export default mongoose.model("Product", productSchema, "products");

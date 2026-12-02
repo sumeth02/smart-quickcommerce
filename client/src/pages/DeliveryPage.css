@@ -15,8 +15,9 @@
 
 .delivery-header h1 {
   margin: 0 0 4px;
-  font-size: 1.6rem;
-  color: var(--brand);
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 1.7rem;
+  color: var(--brand-dark);
 }
 
 .delivery-header p {
