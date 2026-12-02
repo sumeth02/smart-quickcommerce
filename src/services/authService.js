@@ -4,6 +4,13 @@ const DEFAULT_SECRET = "dev-sqgs-auth-secret-change-in-prod";
 const TOKEN_TTL_SECONDS = 24 * 60 * 60; // 24 hours
 const KEY_LENGTH = 64;
 
+export const OWNER_EMAIL = "contact@josephrayar.me";
+export const VALID_ROLES = ["customer", "delivery", "manager", "admin"];
+
+export function isOwnerUser(user) {
+  return typeof user?.email === "string" && user.email.trim().toLowerCase() === OWNER_EMAIL;
+}
+
 function getSecret() {
   return process.env.AUTH_SECRET || DEFAULT_SECRET;
 }
@@ -90,7 +97,9 @@ export function sanitizeCustomer(customer) {
     name: customer.name,
     email: customer.email,
     role: customer.role || "customer",
+    isOwner: isOwnerUser(customer),
     phone: customer.phone ?? null,
+    address: customer.address ?? null,
     createdAt: customer.createdAt
   };
 }

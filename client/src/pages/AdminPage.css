@@ -184,9 +184,38 @@
   color: var(--brand);
 }
 
+.badge-manager {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.badge-delivery {
+  background: #fef3c7;
+  color: #b45309;
+}
+
 .badge-customer {
   background: #e5e7eb;
   color: #4b5563;
+}
+
+.admin-user-form {
+  margin-bottom: 20px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.admin-owner-note {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f5f3ff;
+  color: var(--brand-dark);
+  font-size: 0.9rem;
+}
+
+.inline-edit-input.user-input {
+  width: 130px;
 }
 
 .admin-msg {

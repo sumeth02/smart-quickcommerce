@@ -29,8 +29,11 @@ export const api = {
   getOrder: (id) => request(`/api/orders/${id}`),
   myOrders: (customerId) => request(`/api/orders?customerId=${encodeURIComponent(customerId)}`),
   cancelOrder: (id) => request(`/api/orders/${id}`, { method: "DELETE" }),
-  // Admin helpers
+  // Admin / Owner helpers
   fetchAllUsers: () => request("/api/customers"),
+  createUser: (data) => request("/api/customers", { method: "POST", body: data }),
+  updateUser: (id, data) => request(`/api/customers/${id}`, { method: "PUT", body: data }),
+  deleteUser: (id) => request(`/api/customers/${id}`, { method: "DELETE" }),
   fetchProducts: () => request("/api/products"),
   createProduct: (data) => request("/api/products", { method: "POST", body: data }),
   updateProduct: (id, data) => request(`/api/products/${id}`, { method: "PUT", body: data }),
@@ -51,7 +54,14 @@ export const api = {
     request(`/api/picker/orders/${orderId}/claim`, { method: "POST", body: { pickerId } }),
   scanItem: (orderId, productId) =>
     request(`/api/picker/orders/${orderId}/scan`, { method: "POST", body: { productId } }),
-  packOrder: (orderId) => request(`/api/picker/orders/${orderId}/pack`, { method: "POST" })
+  packOrder: (orderId) => request(`/api/picker/orders/${orderId}/pack`, { method: "POST" }),
+  // Delivery & Riders (Dhruvi - SCRUM-42)
+  ordersByStatus: (status) => request(`/api/orders?status=${encodeURIComponent(status)}`),
+  riders: () => request("/api/riders"),
+  updateRiderStatus: (id, status) => request(`/api/riders/${id}/status`, { method: "PATCH", body: { status } }),
+  deliveries: () => request("/api/deliveries"),
+  createDelivery: (body) => request("/api/deliveries", { method: "POST", body }),
+  updateDeliveryStatus: (id, status) => request(`/api/deliveries/${id}/status`, { method: "PATCH", body: { status } })
 };
 
 function saveSession(res) {
@@ -70,6 +80,10 @@ export function getCurrentCustomer() {
   } catch {
     return null;
   }
+}
+
+export function isOwnerCustomer(customer = getCurrentCustomer()) {
+  return Boolean(customer?.isOwner || customer?.email?.toLowerCase() === "contact@josephrayar.me");
 }
 
 export function logout() {

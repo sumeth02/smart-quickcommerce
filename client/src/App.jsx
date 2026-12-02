@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, getCustomerId } from "./api.js";
+import { api, getCurrentCustomer, getCustomerId, logout } from "./api.js";
 import Header from "./components/Header.jsx";
 import ProductGrid from "./components/ProductGrid.jsx";
 import CartPanel from "./components/CartPanel.jsx";
@@ -7,6 +7,8 @@ import OrderTracking from "./components/OrderTracking.jsx";
 import ViewTabs from "./components/ViewTabs.jsx";
 import PickerPage from "./pages/PickerPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
+import DeliveryPage from "./pages/DeliveryPage.jsx";
+import RoleLoginPage from "./pages/RoleLoginPage.jsx";
 
 export const LOCATIONS = [
   { label: "La Défense", lat: 48.8925, lng: 2.2365 },
@@ -25,6 +27,18 @@ export default function App() {
   const [cartOpen, setCartOpen] = useState(false);
   const [trackingId, setTrackingId] = useState(null);
   const [view, setView] = useState("shop");
+  const [currentUser, setCurrentUser] = useState(getCurrentCustomer);
+
+  const handleRoleLoginSuccess = (customer, nextView) => {
+    setCurrentUser(customer);
+    setView(nextView);
+  };
+
+  const handleLogout = () => {
+    logout();
+    setCurrentUser(null);
+    setView("shop");
+  };
 
   const loadCatalog = () => {
     setCatalogError("");
@@ -70,11 +84,44 @@ export default function App() {
     loadCatalog(); // stock changed
   };
 
-  if (view === "picker") {
+  if (view === "login-user" || view === "login-delivery" || view === "login-manager") {
+    const portal = view.replace("login-", "");
     return (
       <div className="app">
-        <ViewTabs view={view} onChange={setView} />
-        <PickerPage />
+        <ViewTabs view={view} onChange={setView} user={currentUser} onLogout={handleLogout} />
+        <RoleLoginPage
+          portal={portal}
+          onPortalChange={setView}
+          onLoginSuccess={handleRoleLoginSuccess}
+        />
+      </div>
+    );
+  }
+
+  if (view === "manager" || view === "picker") {
+    const canManage = currentUser?.role === "manager" || currentUser?.role === "admin";
+    return (
+      <div className="app">
+        <ViewTabs view={canManage ? "manager" : "login-manager"} onChange={setView} user={currentUser} onLogout={handleLogout} />
+        {canManage ? (
+          <PickerPage />
+        ) : (
+          <RoleLoginPage portal="manager" onPortalChange={setView} onLoginSuccess={handleRoleLoginSuccess} />
+        )}
+      </div>
+    );
+  }
+
+  if (view === "delivery") {
+    const canDeliver = currentUser?.role === "delivery" || currentUser?.role === "admin";
+    return (
+      <div className="app">
+        <ViewTabs view={canDeliver ? "delivery" : "login-delivery"} onChange={setView} user={currentUser} onLogout={handleLogout} />
+        {canDeliver ? (
+          <DeliveryPage />
+        ) : (
+          <RoleLoginPage portal="delivery" onPortalChange={setView} onLoginSuccess={handleRoleLoginSuccess} />
+        )}
       </div>
     );
   }
@@ -94,7 +141,7 @@ export default function App() {
           onOpenCart={() => setCartOpen(true)}
           onOpenOrders={() => setTrackingId("list")}
         />
-        <ViewTabs view={view} onChange={setView} />
+        <ViewTabs view={view} onChange={setView} user={currentUser} onLogout={handleLogout} />
         <AdminPage />
       </div>
     );
@@ -114,7 +161,7 @@ export default function App() {
         onOpenCart={() => setCartOpen(true)}
         onOpenOrders={() => setTrackingId("list")}
       />
-      <ViewTabs view={view} onChange={setView} />
+      <ViewTabs view={view} onChange={setView} user={currentUser} onLogout={handleLogout} />
       <main className="main">
         {catalogError ? (
           <div className="empty-state">
