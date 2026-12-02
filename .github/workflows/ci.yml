@@ -76,6 +76,10 @@ jobs:
           fi
 
           mkdir -p ~/.ssh
-          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/deploy_key
+          if printf '%s' "$VM_SSH_KEY" | grep -q "BEGIN .* PRIVATE KEY"; then
+            printf '%s\n' "$VM_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
+          else
+            printf '%s' "$VM_SSH_KEY" | tr -d '[:space:]' | base64 -d > ~/.ssh/deploy_key
+          fi
           chmod 600 ~/.ssh/deploy_key
           ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 "${VM_USER}@${VM_HOST}" "/home/joseph/deploy-sqgs.sh --force"
