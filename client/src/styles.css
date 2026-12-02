@@ -322,3 +322,10 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .modal-content input { padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line); font: inherit; }
 .modal-content button[type="submit"] { border: none; background: var(--green); color: #fff; padding: 12px; border-radius: 12px; font-weight: 800; }
 .modal-content button[type="button"] { border: none; background: transparent; color: var(--muted); padding: 8px; }
+
+/* Site Footer */
+.app { min-height: 100vh; display: flex; flex-direction: column; }
+.app > main, .app > .role-login-page, .app > .delivery-page, .app > .admin-page, .app > .picker-page { flex: 1; width: 100%; }
+.site-footer { margin-top: auto; border-top: 1px solid var(--line); background: var(--card); padding: 14px 24px; color: var(--muted); font-size: 0.82rem; }
+.site-footer-inner { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.site-footer-version { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; color: var(--brand); background: #f5f3ff; padding: 4px 10px; border-radius: 999px; }
