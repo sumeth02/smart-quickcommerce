@@ -383,7 +383,7 @@ export default function AdminPage() {
                           {p.imageUrl ? (
                             <img src={p.imageUrl} alt={p.name} />
                           ) : (
-                            <span>{p.emoji || "🛒"}</span>
+                            <span className="product-thumb-fallback">{p.name.slice(0, 2).toUpperCase()}</span>
                           )}
                         </div>
                       </td>
