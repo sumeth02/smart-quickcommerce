@@ -34,7 +34,10 @@ export default function ViewTabs({ view, onChange, user, onLogout }) {
       )}
 
       {!customer ? (
-        <button className={view === "login-user" ? "chip active" : "chip"} onClick={() => onChange("login-user")}>
+        <button
+          className={view === "login-user" || view === "register-user" ? "chip active" : "chip"}
+          onClick={() => onChange("login-user")}
+        >
           🔐 Login
         </button>
       ) : (

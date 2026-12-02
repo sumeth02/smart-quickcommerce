@@ -29,9 +29,8 @@ const PORTAL_META = {
   }
 };
 
-export default function RoleLoginPage({ portal = "user", onPortalChange, onLoginSuccess }) {
+export default function RoleLoginPage({ portal = "user", mode = "login", onPortalChange, onLoginSuccess }) {
   const meta = PORTAL_META[portal] || PORTAL_META.user;
-  const [mode, setMode] = useState("login");
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -88,14 +87,14 @@ export default function RoleLoginPage({ portal = "user", onPortalChange, onLogin
           <button
             type="button"
             className={portal === "delivery" ? "active" : ""}
-            onClick={() => { setError(""); setMode("login"); onPortalChange("login-delivery"); }}
+            onClick={() => { setError(""); onPortalChange("login-delivery"); }}
           >
             🚚 Delivery Login
           </button>
           <button
             type="button"
             className={portal === "manager" ? "active" : ""}
-            onClick={() => { setError(""); setMode("login"); onPortalChange("login-manager"); }}
+            onClick={() => { setError(""); onPortalChange("login-manager"); }}
           >
             🏬 Manager Login
           </button>
@@ -112,14 +111,14 @@ export default function RoleLoginPage({ portal = "user", onPortalChange, onLogin
             <button
               type="button"
               className={mode === "login" ? "active" : ""}
-              onClick={() => { setError(""); setMode("login"); }}
+              onClick={() => { setError(""); onPortalChange("login-user"); }}
             >
               Sign In
             </button>
             <button
               type="button"
               className={mode === "register" ? "active" : ""}
-              onClick={() => { setError(""); setMode("register"); }}
+              onClick={() => { setError(""); onPortalChange("register-user"); }}
             >
               Create Account
             </button>
