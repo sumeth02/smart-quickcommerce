@@ -9,6 +9,7 @@ import PickerPage from "./pages/PickerPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import DeliveryPage from "./pages/DeliveryPage.jsx";
 import RoleLoginPage from "./pages/RoleLoginPage.jsx";
+import Footer from "./components/Footer.jsx";
 
 export const LOCATIONS = [
   { label: "La Défense", lat: 48.8925, lng: 2.2365 },
@@ -94,6 +95,7 @@ export default function App() {
           onPortalChange={setView}
           onLoginSuccess={handleRoleLoginSuccess}
         />
+        <Footer />
       </div>
     );
   }
@@ -108,6 +110,7 @@ export default function App() {
         ) : (
           <RoleLoginPage portal="manager" onPortalChange={setView} onLoginSuccess={handleRoleLoginSuccess} />
         )}
+        <Footer />
       </div>
     );
   }
@@ -122,6 +125,7 @@ export default function App() {
         ) : (
           <RoleLoginPage portal="delivery" onPortalChange={setView} onLoginSuccess={handleRoleLoginSuccess} />
         )}
+        <Footer />
       </div>
     );
   }
@@ -143,6 +147,7 @@ export default function App() {
         />
         <ViewTabs view={view} onChange={setView} user={currentUser} onLogout={handleLogout} />
         <AdminPage />
+        <Footer />
       </div>
     );
   }
@@ -252,6 +257,7 @@ export default function App() {
           <strong>View cart →</strong>
         </button>
       )}
+      <Footer />
     </div>
   );
 }
