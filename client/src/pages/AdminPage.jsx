@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
-import { api } from "../api.js";
+import { api, getCurrentCustomer, isOwnerCustomer } from "../api.js";
 import "./AdminPage.css";
+
+const ROLE_OPTIONS = [
+  { value: "customer", label: "User (customer)" },
+  { value: "delivery", label: "Delivery Person (delivery)" },
+  { value: "manager", label: "Store Manager (manager)" },
+  { value: "admin", label: "Admin (admin)" }
+];
 
 const CATEGORIES = [
   "Fruits & Vegetables",
@@ -29,8 +36,21 @@ export default function AdminPage() {
     imageUrl: ""
   });
 
-  // Inline editing state: { [productId]: { price, quantity } }
+  // Inline editing state: { [productId]: { price, stock } }
   const [editing, setEditing] = useState({});
+
+  // Owner-only user creation & inline editing state
+  const currentUser = getCurrentCustomer();
+  const isOwner = isOwnerCustomer(currentUser);
+  const [userForm, setUserForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    address: "",
+    password: "",
+    role: "customer"
+  });
+  const [editingUser, setEditingUser] = useState({}); // { [userId]: { name, email, phone, address, role } }
 
   const loadData = async () => {
     try {
@@ -171,6 +191,83 @@ export default function AdminPage() {
     const rows = inventoryRows.filter((r) => r.productId === productId);
     if (rows.length === 0) return 0;
     return rows[0].quantity; // Or rows.reduce((s, r) => s + r.quantity, 0)
+  };
+
+  const handleCreateUser = async (e) => {
+    e.preventDefault();
+    setError("");
+    setSuccess("");
+    try {
+      const created = await api.createUser({
+        name: userForm.name.trim(),
+        email: userForm.email.trim(),
+        phone: userForm.phone.trim(),
+        address: userForm.address.trim(),
+        password: userForm.password,
+        role: userForm.role
+      });
+      setSuccess(`Account "${created.name}" (${created.role}) created!`);
+      setUserForm({
+        name: "",
+        email: "",
+        phone: "",
+        address: "",
+        password: "",
+        role: "customer"
+      });
+      await loadData();
+    } catch (err) {
+      setError(err.message || "Failed to create account");
+    }
+  };
+
+  const handleStartEditUser = (u) => {
+    setEditingUser((prev) => ({
+      ...prev,
+      [u.id]: {
+        name: u.name || "",
+        email: u.email || "",
+        phone: u.phone || "",
+        address: u.address || "",
+        role: u.role || "customer"
+      }
+    }));
+  };
+
+  const handleCancelEditUser = (userId) => {
+    setEditingUser((prev) => {
+      const copy = { ...prev };
+      delete copy[userId];
+      return copy;
+    });
+  };
+
+  const handleSaveUser = async (userId) => {
+    const draft = editingUser[userId];
+    if (!draft) return;
+    setError("");
+    setSuccess("");
+    try {
+      await api.updateUser(userId, draft);
+      setSuccess("User account updated!");
+      handleCancelEditUser(userId);
+      await loadData();
+    } catch (err) {
+      setError(err.message || "Failed to update user");
+    }
+  };
+
+  const handleDeleteUser = async (u) => {
+    if (!window.confirm(`Delete account "${u.name}" (${u.email})?`)) return;
+    setError("");
+    setSuccess("");
+    try {
+      await api.deleteUser(u.id);
+      setSuccess(`Account "${u.name}" deleted.`);
+      await loadData();
+    } catch (err) {
+      setError(err.message || "Failed to delete user");
+    }
   };
 
   return (
@@ -374,9 +471,93 @@ export default function AdminPage() {
         )}
       </section>
 
-      {/* Registered Users Table */}
+      {/* Registered Users & Role Management */}
       <section className="admin-section">
-        <h2>Registered Users ({users.length})</h2>
+        <h2>Registered Users &amp; Roles ({users.length})</h2>
+        {!isOwner ? (
+          <p className="admin-owner-note">
+            Only the Owner account (<strong>contact@josephrayar.me</strong>) can create admin/staff accounts, edit user info, or change roles.
+          </p>
+        ) : (
+          <form className="admin-form admin-user-form" onSubmit={handleCreateUser}>
+            <div className="admin-form-group">
+              <label htmlFor="usr-name">Full Name *</label>
+              <input
+                id="usr-name"
+                type="text"
+                placeholder="e.g. Alex Rider"
+                value={userForm.name}
+                onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
+                required
+              />
+            </div>
+
+            <div className="admin-form-group">
+              <label htmlFor="usr-email">Email *</label>
+              <input
+                id="usr-email"
+                type="email"
+                placeholder="alex@example.com"
+                value={userForm.email}
+                onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
+                required
+              />
+            </div>
+
+            <div className="admin-form-group">
+              <label htmlFor="usr-phone">Mobile Number</label>
+              <input
+                id="usr-phone"
+                type="tel"
+                placeholder="+33 6 12 34 56 78"
+                value={userForm.phone}
+                onChange={(e) => setUserForm({ ...userForm, phone: e.target.value })}
+              />
+            </div>
+
+            <div className="admin-form-group">
+              <label htmlFor="usr-address">Address</label>
+              <input
+                id="usr-address"
+                type="text"
+                placeholder="12 Rue de Paris"
+                value={userForm.address}
+                onChange={(e) => setUserForm({ ...userForm, address: e.target.value })}
+              />
+            </div>
+
+            <div className="admin-form-group">
+              <label htmlFor="usr-pass">Password (min 8) *</label>
+              <input
+                id="usr-pass"
+                type="password"
+                minLength={8}
+                placeholder="Min 8 characters"
+                value={userForm.password}
+                onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
+                required
+              />
+            </div>
+
+            <div className="admin-form-group">
+              <label htmlFor="usr-role">Role *</label>
+              <select
+                id="usr-role"
+                value={userForm.role}
+                onChange={(e) => setUserForm({ ...userForm, role: e.target.value })}
+              >
+                {ROLE_OPTIONS.map((r) => (
+                  <option key={r.value} value={r.value}>{r.label}</option>
+                ))}
+              </select>
+            </div>
+
+            <button type="submit" className="admin-submit-btn">
+              + Create Account
+            </button>
+          </form>
+        )}
+
         {loading ? (
           <p>Loading users…</p>
         ) : (
@@ -387,26 +568,130 @@ export default function AdminPage() {
                   <th>ID</th>
                   <th>Name</th>
                   <th>Email</th>
+                  <th>Mobile</th>
+                  <th>Address</th>
                   <th>Role</th>
-                  <th>Phone</th>
                   <th>Joined</th>
+                  {isOwner && <th>Actions</th>}
                 </tr>
               </thead>
               <tbody>
-                {users.map((u) => (
-                  <tr key={u.id}>
-                    <td>#{u.id}</td>
-                    <td><strong>{u.name}</strong></td>
-                    <td>{u.email}</td>
-                    <td>
-                      <span className={`admin-badge badge-${u.role === "admin" ? "admin" : "customer"}`}>
-                        {u.role || "customer"}
-                      </span>
-                    </td>
-                    <td>{u.phone || "—"}</td>
-                    <td>{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "—"}</td>
-                  </tr>
-                ))}
+                {users.map((u) => {
+                  const isEditingThisUser = Boolean(editingUser[u.id]);
+                  const draft = editingUser[u.id];
+                  const rowIsOwner = Boolean(u.isOwner || u.email === "contact@josephrayar.me");
+
+                  return (
+                    <tr key={u.id}>
+                      <td>#{u.id}</td>
+                      <td>
+                        {isEditingThisUser ? (
+                          <input
+                            type="text"
+                            className="inline-edit-input user-input"
+                            value={draft.name}
+                            onChange={(e) =>
+                              setEditingUser({ ...editingUser, [u.id]: { ...draft, name: e.target.value } })
+                            }
+                          />
+                        ) : (
+                          <strong>{u.name}</strong>
+                        )}
+                      </td>
+                      <td>
+                        {isEditingThisUser ? (
+                          <input
+                            type="email"
+                            className="inline-edit-input user-input"
+                            value={draft.email}
+                            disabled={rowIsOwner}
+                            onChange={(e) =>
+                              setEditingUser({ ...editingUser, [u.id]: { ...draft, email: e.target.value } })
+                            }
+                          />
+                        ) : (
+                          u.email
+                        )}
+                      </td>
+                      <td>
+                        {isEditingThisUser ? (
+                          <input
+                            type="tel"
+                            className="inline-edit-input user-input"
+                            value={draft.phone}
+                            onChange={(e) =>
+                              setEditingUser({ ...editingUser, [u.id]: { ...draft, phone: e.target.value } })
+                            }
+                          />
+                        ) : (
+                          u.phone || "—"
+                        )}
+                      </td>
+                      <td>
+                        {isEditingThisUser ? (
+                          <input
+                            type="text"
+                            className="inline-edit-input user-input"
+                            value={draft.address}
+                            onChange={(e) =>
+                              setEditingUser({ ...editingUser, [u.id]: { ...draft, address: e.target.value } })
+                            }
+                          />
+                        ) : (
+                          u.address || "—"
+                        )}
+                      </td>
+                      <td>
+                        {isEditingThisUser ? (
+                          <select
+                            className="inline-edit-input user-input"
+                            value={draft.role}
+                            disabled={rowIsOwner}
+                            onChange={(e) =>
+                              setEditingUser({ ...editingUser, [u.id]: { ...draft, role: e.target.value } })
+                            }
+                          >
+                            {ROLE_OPTIONS.map((r) => (
+                              <option key={r.value} value={r.value}>{r.value}</option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span className={`admin-badge badge-${u.role || "customer"}`}>
+                            {rowIsOwner ? "owner / admin" : (u.role || "customer")}
+                          </span>
+                        )}
+                      </td>
+                      <td>{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "—"}</td>
+                      {isOwner && (
+                        <td>
+                          <div className="table-actions">
+                            {isEditingThisUser ? (
+                              <>
+                                <button type="button" className="btn-icon save" onClick={() => handleSaveUser(u.id)}>
+                                  Save
+                                </button>
+                                <button type="button" className="btn-icon" onClick={() => handleCancelEditUser(u.id)}>
+                                  Cancel
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button type="button" className="btn-icon" onClick={() => handleStartEditUser(u)}>
+                                  Edit
+                                </button>
+                                {!rowIsOwner && (
+                                  <button type="button" className="btn-icon danger" onClick={() => handleDeleteUser(u)}>
+                                    Delete
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

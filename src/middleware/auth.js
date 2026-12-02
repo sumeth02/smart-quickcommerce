@@ -1,4 +1,4 @@
-import { verifyToken } from "../services/authService.js";
+import { verifyToken, isOwnerUser } from "../services/authService.js";
 import { HttpError } from "../utils/httpError.js";
 
 /**
@@ -28,6 +28,18 @@ export function requireAuth(req, _res, next) {
 export function requireAdmin(req, _res, next) {
   if (!req.user || req.user.role !== "admin") {
     throw new HttpError(403, "Admin access required");
+  }
+
+  next();
+}
+
+/**
+ * Express middleware that requires the primary owner account (contact@josephrayar.me).
+ * Only the owner can create admin accounts, edit other users, or assign roles.
+ */
+export function requireOwner(req, _res, next) {
+  if (!req.user || !isOwnerUser(req.user)) {
+    throw new HttpError(403, "Owner access required");
   }
 
   next();

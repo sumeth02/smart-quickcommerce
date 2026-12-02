@@ -4,7 +4,8 @@ import {
   verifyPassword,
   signToken,
   verifyToken,
-  sanitizeCustomer
+  sanitizeCustomer,
+  isOwnerUser
 } from "../../src/services/authService.js";
 
 describe("authService unit tests", () => {
@@ -54,17 +55,21 @@ describe("authService unit tests", () => {
     expect(verifyToken(expired)).toBeNull();
   });
 
-  it("strips passwordHash in sanitizeCustomer", () => {
+  it("strips passwordHash in sanitizeCustomer and computes isOwner", () => {
     const safe = sanitizeCustomer({
       id: 1,
       name: "Joseph",
-      email: "joseph@example.com",
+      email: "contact@josephrayar.me",
       phone: "0612345678",
+      address: "10 Rue de Rivoli, Paris",
       passwordHash: "salt:secret",
       createdAt: "2026-11-23T00:00:00.000Z"
     });
 
     expect(safe).not.toHaveProperty("passwordHash");
-    expect(safe.email).toBe("joseph@example.com");
+    expect(safe.email).toBe("contact@josephrayar.me");
+    expect(safe.address).toBe("10 Rue de Rivoli, Paris");
+    expect(safe.isOwner).toBe(true);
+    expect(isOwnerUser({ email: "other@example.com" })).toBe(false);
   });
 });
