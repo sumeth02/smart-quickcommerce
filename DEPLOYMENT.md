@@ -96,10 +96,10 @@ sudo -u joseph chmod 700 /home/joseph/.ssh
 sudo -u joseph ssh-keygen -t ed25519 -f /home/joseph/.ssh/github_deploy -N "" -C "github-actions-deploy"
 sudo -u joseph sh -c 'cat /home/joseph/.ssh/github_deploy.pub >> /home/joseph/.ssh/authorized_keys'
 sudo -u joseph chmod 600 /home/joseph/.ssh/authorized_keys
-sudo cat /home/joseph/.ssh/github_deploy
+sudo base64 -w0 /home/joseph/.ssh/github_deploy; echo
 ```
 
-Copy the **entire private key** output (`-----BEGIN OPENSSH PRIVATE KEY-----` through `-----END OPENSSH PRIVATE KEY-----`).
+Copy the **single-line base64 string** output (safe from browser SSH line-wrapping).
 
 ---
 
