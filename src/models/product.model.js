@@ -14,7 +14,8 @@ const productSchema = new mongoose.Schema(
     category: { type: String, required: true, trim: true },
     price: { type: Number, required: true, min: 0.01 },
     unit: { type: String, default: "1 pc" },
-    emoji: { type: String, default: "🛒" }
+    emoji: { type: String, default: "🛒" },
+    imageUrl: { type: String, default: "" }
   },
   {
     timestamps: true,

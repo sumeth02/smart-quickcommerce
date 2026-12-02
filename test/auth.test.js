@@ -9,7 +9,7 @@ describe("Authentication & Customers API (SCRUM-38)", () => {
   });
 
   describe("POST /api/auth/register", () => {
-    it("registers a new customer and returns 201 without passwordHash", async () => {
+    it("registers a new customer with role customer and returns 201 without passwordHash", async () => {
       const res = await api().post("/api/auth/register").send({
         name: "Joseph Rayar",
         email: "Joseph@Example.com",
@@ -20,9 +20,10 @@ describe("Authentication & Customers API (SCRUM-38)", () => {
       expect(res.status).toBe(201);
       expect(res.body.token).toBeTruthy();
       expect(res.body.customer).toMatchObject({
-        id: 1,
+        id: 2,
         name: "Joseph Rayar",
         email: "joseph@example.com",
+        role: "customer",
         phone: "+33600000000"
       });
       expect(res.body.customer).not.toHaveProperty("passwordHash");
@@ -148,6 +149,21 @@ describe("Authentication & Customers API (SCRUM-38)", () => {
   });
 
   describe("/api/customers CRUD", () => {
+    const adminToken = signToken({ id: 1, email: "contact@josephrayar.me", role: "admin" });
+    const customerToken = signToken({ id: 2, email: "customer@example.com", role: "customer" });
+
+    it("requires admin authentication for GET /api/customers", async () => {
+      // 401 without auth
+      const noAuth = await api().get("/api/customers");
+      expect(noAuth.status).toBe(401);
+
+      // 403 for non-admin customer
+      const forbidden = await api()
+        .get("/api/customers")
+        .set("Authorization", `Bearer ${customerToken}`);
+      expect(forbidden.status).toBe(403);
+    });
+
     it("lists, gets, updates, and deletes customers without leaking passwordHash", async () => {
       const c1 = await api().post("/api/auth/register").send({
         name: "User One",
@@ -160,11 +176,14 @@ describe("Authentication & Customers API (SCRUM-38)", () => {
         password: "password123"
       });
 
-      // GET /
-      const list = await api().get("/api/customers");
+      // GET / as admin (seeded admin + 2 registered users = 3)
+      const list = await api()
+        .get("/api/customers")
+        .set("Authorization", `Bearer ${adminToken}`);
       expect(list.status).toBe(200);
-      expect(list.body).toHaveLength(2);
+      expect(list.body).toHaveLength(3);
       expect(list.body[0]).not.toHaveProperty("passwordHash");
+      expect(list.body.every((u) => !u.passwordHash)).toBe(true);
 
       // GET /:id
       const one = await api().get(`/api/customers/${c1.body.customer.id}`);

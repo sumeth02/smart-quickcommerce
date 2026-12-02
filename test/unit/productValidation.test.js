@@ -33,9 +33,19 @@ describe("validateProduct", () => {
       .toEqual({ name: "Honey", category: "Pantry", price: 4.57 });
   });
 
-  it("keeps optional unit and emoji as strings", () => {
-    const out = validateProduct({ name: "Honey", category: "Pantry", price: 4, unit: 250, emoji: "🍯" });
-    expect(out).toMatchObject({ unit: "250", emoji: "🍯" });
+  it("keeps optional unit, emoji, and imageUrl as trimmed strings", () => {
+    const out = validateProduct({
+      name: "Honey",
+      category: "Pantry",
+      price: 4,
+      unit: 250,
+      emoji: "🍯",
+      imageUrl: " https://example.com/honey.png "
+    });
+    expect(out).toMatchObject({ unit: "250", emoji: "🍯", imageUrl: "https://example.com/honey.png" });
+    expect(() => validateProduct({ name: "Honey", category: "Pantry", price: 4, imageUrl: 123 })).toThrow(
+      "imageUrl must be a string"
+    );
   });
 
   it("throws a 400 error for a missing required field", () => {

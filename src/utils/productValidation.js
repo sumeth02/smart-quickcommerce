@@ -16,7 +16,7 @@ export function isValidProduct(data) {
  * With { partial: true } (PUT) only the fields that are present are checked.
  */
 export function validateProduct(body, { partial = false } = {}) {
-  const { name, category, price, unit, emoji } = body ?? {};
+  const { name, category, price, unit, emoji, imageUrl } = body ?? {};
   const out = {};
   if (name !== undefined || !partial) {
     if (typeof name !== "string" || !name.trim()) throw badRequest("name is required");
@@ -32,5 +32,9 @@ export function validateProduct(body, { partial = false } = {}) {
   }
   if (unit !== undefined) out.unit = String(unit);
   if (emoji !== undefined) out.emoji = String(emoji);
+  if (imageUrl !== undefined) {
+    if (typeof imageUrl !== "string") throw badRequest("imageUrl must be a string");
+    out.imageUrl = imageUrl.trim();
+  }
   return out;
 }

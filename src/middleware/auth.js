@@ -20,3 +20,15 @@ export function requireAuth(req, _res, next) {
   req.user = payload;
   next();
 }
+
+/**
+ * Express middleware that requires req.user to have the "admin" role.
+ * Must be placed after requireAuth.
+ */
+export function requireAdmin(req, _res, next) {
+  if (!req.user || req.user.role !== "admin") {
+    throw new HttpError(403, "Admin access required");
+  }
+
+  next();
+}

@@ -1,5 +1,6 @@
 // Product catalogue CRUD (admin side of SCRUM-14) — routes only, logic is in the controller.
 import express from "express";
+import { requireAuth, requireAdmin } from "../middleware/auth.js";
 import {
   listProducts,
   getProduct,
@@ -12,8 +13,8 @@ const router = express.Router();
 
 router.get("/", listProducts);
 router.get("/:id", getProduct);
-router.post("/", createProduct);
-router.put("/:id", updateProduct);
-router.delete("/:id", deleteProduct);
+router.post("/", requireAuth, requireAdmin, createProduct);
+router.put("/:id", requireAuth, requireAdmin, updateProduct);
+router.delete("/:id", requireAuth, requireAdmin, deleteProduct);
 
 export default router;

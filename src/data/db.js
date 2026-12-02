@@ -5,7 +5,22 @@
 // Team modules (auth, inventory alerts, picker, riders, deliveries, fees) add
 // their own collections here.
 
-import { seedDarkStores, seedInventory } from "./seed.js";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { seedDarkStores, seedInventory, seedCustomers } from "./seed.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const DATA_FILE = path.resolve(__dirname, "../../store.data.json");
+
+function isVitest() {
+  return (
+    process.env.NODE_ENV === "test" ||
+    process.env.VITEST === "true" ||
+    Boolean(process.env.VITEST_WORKER_ID)
+  );
+}
 
 export const defaultFeeConfig = {
   baseFee: 1.99,
@@ -54,10 +69,41 @@ export function resetDb() {
   db.inventory = seedInventory();
   db.orders = [];
   db.payments = [];
-  db.customers = [];
+  db.customers = seedCustomers();
   db.feeRules = [];
   db.inventoryAlerts = [];
   db.replenishments = [];
+}
+
+export function saveDbToFile() {
+  if (isVitest()) return;
+  try {
+    const payload = {
+      customers: db.customers,
+      inventory: db.inventory
+    };
+    fs.writeFileSync(DATA_FILE, JSON.stringify(payload, null, 2), "utf8");
+  } catch (err) {
+    console.error("[db] failed to save to file:", err.message);
+  }
+}
+
+export function loadDbFromFile() {
+  if (isVitest()) return;
+  try {
+    if (fs.existsSync(DATA_FILE)) {
+      const content = fs.readFileSync(DATA_FILE, "utf8");
+      const data = JSON.parse(content);
+      if (Array.isArray(data.customers) && data.customers.length > 0) {
+        db.customers = data.customers;
+      }
+      if (Array.isArray(data.inventory) && data.inventory.length > 0) {
+        db.inventory = data.inventory;
+      }
+    }
+  } catch (err) {
+    console.error("[db] failed to load from file:", err.message);
+  }
 }
 
 export function nextId(collection) {
@@ -66,3 +112,4 @@ export function nextId(collection) {
 }
 
 resetDb();
+loadDbFromFile();
