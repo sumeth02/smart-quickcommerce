@@ -25,14 +25,14 @@ const VIEW_TO_PATH = {
 };
 
 const VIEW_TITLES = {
-  shop: "QuickBasket · Shop",
-  "login-user": "QuickBasket · User Login",
-  "register-user": "QuickBasket · Create Account",
-  "login-delivery": "QuickBasket · Delivery Login",
-  delivery: "QuickBasket · Delivery Dashboard",
-  "login-manager": "QuickBasket · Store Manager Login",
-  manager: "QuickBasket · Store Manager",
-  admin: "QuickBasket · Admin Panel"
+  shop: "TheBasket · Shop",
+  "login-user": "TheBasket · User Login",
+  "register-user": "TheBasket · Create Account",
+  "login-delivery": "TheBasket · Delivery Login",
+  delivery: "TheBasket · Delivery Dashboard",
+  "login-manager": "TheBasket · Store Manager Login",
+  manager: "TheBasket · Store Manager",
+  admin: "TheBasket · Admin Panel"
 };
 
 function normalizePath(pathname) {
@@ -73,7 +73,7 @@ export default function useRoute() {
   const [route, setRoute] = useState(readRouteFromLocation);
 
   useEffect(() => {
-    document.title = VIEW_TITLES[route.view] || "QuickBasket";
+    document.title = VIEW_TITLES[route.view] || "TheBasket";
   }, [route.view]);
 
   useEffect(() => {

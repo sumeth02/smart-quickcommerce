@@ -192,7 +192,7 @@ export default function App() {
           <>
             <section className="hero">
               <div>
-                <p className="hero-kicker">⚡ QuickCommerce by QuickBasket</p>
+                <p className="hero-kicker">⚡ QuickCommerce by TheBasket</p>
                 <h1>Groceries & essentials in <span>10 minutes</span></h1>
                 <p className="hero-sub">From {catalog.store.name} · Direct to your doorstep</p>
               </div>
