@@ -31,6 +31,10 @@ export default function App() {
 
   const setView = (nextView, options = {}) => navigate(nextView, options);
   const setShopState = (patch) => navigate("shop", { category, cartOpen, trackingId, ...patch });
+  const handleGoHome = () => {
+    setSearch("");
+    navigate("shop", { category: "All", cartOpen: false, trackingId: null });
+  };
 
   const handleRoleLoginSuccess = (customer, nextView) => {
     setCurrentUser(customer);
@@ -152,6 +156,7 @@ export default function App() {
           cartTotal={cartTotal}
           onOpenCart={() => setShopState({ cartOpen: true, trackingId: null })}
           onOpenOrders={() => setShopState({ trackingId: "list", cartOpen: false })}
+          onGoHome={handleGoHome}
         />
         <ViewTabs view={view} onChange={setView} user={currentUser} onLogout={handleLogout} />
         {isAdmin ? (
@@ -177,6 +182,7 @@ export default function App() {
         cartTotal={cartTotal}
         onOpenCart={() => setShopState({ cartOpen: true, trackingId: null })}
         onOpenOrders={() => setShopState({ trackingId: "list", cartOpen: false })}
+        onGoHome={handleGoHome}
       />
       <ViewTabs view={view} onChange={setView} user={currentUser} onLogout={handleLogout} />
       <main className="main">

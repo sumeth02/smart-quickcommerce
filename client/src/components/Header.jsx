@@ -4,7 +4,7 @@ import { getCurrentCustomer, logout } from "../api.js";
 
 export default function Header({
   location, locations, onLocationChange, store, search, onSearch,
-  cartCount, cartTotal, onOpenCart, onOpenOrders
+  cartCount, cartTotal, onOpenCart, onOpenOrders, onGoHome
 }) {
   const [user, setUser] = useState(getCurrentCustomer);
   const [showAuth, setShowAuth] = useState(false);
@@ -27,15 +27,22 @@ export default function Header({
     );
   };
 
+  const handleBrandClick = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    if (onGoHome) onGoHome();
+    else window.location.assign("/");
+  };
+
   return (
     <header className="header">
-      <div className="brand">
+      <a href="/" className="brand" onClick={handleBrandClick} aria-label="QuickBasket Home">
         <span className="logo">QB</span>
         <div>
           <strong>QuickBasket</strong>
           <small>{store ? `⚡ ~10 min · ${store.name.replace("Dark Store - ", "")}` : "Finding your store…"}</small>
         </div>
-      </div>
+      </a>
 
       <label className="location">
         <span>Deliver to</span>
