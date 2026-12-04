@@ -16,7 +16,7 @@ export default function Footer() {
     <footer className="site-footer">
       <div className="site-footer-inner">
         <span>
-          © {new Date().getFullYear()} TheBasket · Smart Quick-Commerce Grocery System (SQGS) — ESILV Software Engineering
+          © {new Date().getFullYear()} QuickBasket · Smart Quick-Commerce Grocery System (SQGS) — ESILV Software Engineering
         </span>
         <span className="site-footer-version" title={buildTimeIso ? `Deployed at ${buildTimeIso}` : undefined}>
           v{version} ({commit}) · Last deployed: {formattedTime}
