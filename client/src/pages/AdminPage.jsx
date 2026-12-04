@@ -19,7 +19,7 @@ const CATEGORIES = [
   "Household"
 ];
 
-export default function AdminPage() {
+export default function AdminPage({ onProductsChanged } = {}) {
   const [users, setUsers] = useState([]);
   const [products, setProducts] = useState([]);
   const [inventoryRows, setInventoryRows] = useState([]);
@@ -36,8 +36,10 @@ export default function AdminPage() {
     imageUrl: ""
   });
 
-  // Inline editing state: { [productId]: { price, stock } }
+  // Inline editing & delete confirmation state
   const [editing, setEditing] = useState({});
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
 
   // Owner-only user creation & inline editing state
   const currentUser = getCurrentCustomer();
@@ -51,11 +53,11 @@ export default function AdminPage() {
     role: "customer"
   });
   const [editingUser, setEditingUser] = useState({}); // { [userId]: { name, email, phone, address, role } }
+  const [confirmDeleteUserId, setConfirmDeleteUserId] = useState(null);
 
-  const loadData = async () => {
+  const loadData = async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
-      setError("");
+      if (!silent) setLoading(true);
       const [u, p, inv] = await Promise.all([
         api.fetchAllUsers().catch((err) => {
           console.error("Failed to load users:", err);
@@ -70,7 +72,7 @@ export default function AdminPage() {
     } catch (err) {
       setError(err.message || "Failed to load admin data");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -115,7 +117,8 @@ export default function AdminPage() {
         quantity: "10",
         imageUrl: ""
       });
-      await loadData();
+      await loadData({ silent: true });
+      onProductsChanged?.();
     } catch (err) {
       setError(err.message || "Failed to create product");
     }
@@ -168,22 +171,29 @@ export default function AdminPage() {
 
       setSuccess("Product updated successfully!");
       handleCancelEdit(productId);
-      await loadData();
+      await loadData({ silent: true });
+      onProductsChanged?.();
     } catch (err) {
       setError(err.message || "Failed to update product");
     }
   };
 
   const handleDeleteProduct = async (productId, name) => {
-    if (!window.confirm(`Are you sure you want to delete "${name}"?`)) return;
     setError("");
     setSuccess("");
+    setDeletingId(productId);
     try {
       await api.deleteProduct(productId);
+      setProducts((prev) => prev.filter((p) => p.id !== productId));
+      setInventoryRows((prev) => prev.filter((r) => r.productId !== productId));
+      setConfirmDeleteId(null);
       setSuccess(`Product "${name}" deleted successfully!`);
-      await loadData();
+      await loadData({ silent: true });
+      onProductsChanged?.();
     } catch (err) {
       setError(err.message || "Failed to delete product");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -258,13 +268,14 @@ export default function AdminPage() {
   };
 
   const handleDeleteUser = async (u) => {
-    if (!window.confirm(`Delete account "${u.name}" (${u.email})?`)) return;
     setError("");
     setSuccess("");
     try {
       await api.deleteUser(u.id);
+      setUsers((prev) => prev.filter((x) => x.id !== u.id));
+      setConfirmDeleteUserId(null);
       setSuccess(`Account "${u.name}" deleted.`);
-      await loadData();
+      await loadData({ silent: true });
     } catch (err) {
       setError(err.message || "Failed to delete user");
     }
@@ -356,6 +367,8 @@ export default function AdminPage() {
       {/* Products Table */}
       <section className="admin-section">
         <h2>Product Catalog ({products.length})</h2>
+        {error && <div className="admin-msg error">{error}</div>}
+        {success && <div className="admin-msg success">{success}</div>}
         {loading ? (
           <p>Loading products…</p>
         ) : (
@@ -432,14 +445,35 @@ export default function AdminPage() {
                           {isEditing ? (
                             <>
                               <button
+                                type="button"
                                 className="btn-icon save"
                                 onClick={() => handleSaveEdit(p.id)}
                               >
                                 Save
                               </button>
                               <button
+                                type="button"
                                 className="btn-icon"
                                 onClick={() => handleCancelEdit(p.id)}
+                              >
+                                Cancel
+                              </button>
+                            </>
+                          ) : confirmDeleteId === p.id ? (
+                            <>
+                              <button
+                                type="button"
+                                className="btn-icon danger-solid"
+                                disabled={deletingId === p.id}
+                                onClick={() => handleDeleteProduct(p.id, p.name)}
+                              >
+                                {deletingId === p.id ? "Deleting…" : "Confirm"}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-icon"
+                                disabled={deletingId === p.id}
+                                onClick={() => setConfirmDeleteId(null)}
                               >
                                 Cancel
                               </button>
@@ -447,14 +481,16 @@ export default function AdminPage() {
                           ) : (
                             <>
                               <button
+                                type="button"
                                 className="btn-icon"
-                                onClick={() => handleStartEdit(p)}
+                                onClick={() => { setConfirmDeleteId(null); handleStartEdit(p); }}
                               >
                                 Edit
                               </button>
                               <button
+                                type="button"
                                 className="btn-icon danger"
-                                onClick={() => handleDeleteProduct(p.id, p.name)}
+                                onClick={() => setConfirmDeleteId(p.id)}
                               >
                                 Delete
                               </button>
@@ -680,9 +716,20 @@ export default function AdminPage() {
                                   Edit
                                 </button>
                                 {!rowIsOwner && (
-                                  <button type="button" className="btn-icon danger" onClick={() => handleDeleteUser(u)}>
-                                    Delete
-                                  </button>
+                                  confirmDeleteUserId === u.id ? (
+                                    <>
+                                      <button type="button" className="btn-icon danger-solid" onClick={() => handleDeleteUser(u)}>
+                                        Confirm
+                                      </button>
+                                      <button type="button" className="btn-icon" onClick={() => setConfirmDeleteUserId(null)}>
+                                        Cancel
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <button type="button" className="btn-icon danger" onClick={() => setConfirmDeleteUserId(u.id)}>
+                                      Delete
+                                    </button>
+                                  )
                                 )}
                               </>
                             )}

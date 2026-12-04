@@ -55,6 +55,10 @@ export default function App() {
   };
 
   useEffect(loadCatalog, [location]);
+  useEffect(() => {
+    if (view === "shop") loadCatalog();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
   useEffect(() => setCart({}), [catalog?.store?.id]); // a cart belongs to one dark store
 
   const products = catalog?.products ?? [];
@@ -151,7 +155,7 @@ export default function App() {
         />
         <ViewTabs view={view} onChange={setView} user={currentUser} onLogout={handleLogout} />
         {isAdmin ? (
-          <AdminPage />
+          <AdminPage onProductsChanged={loadCatalog} />
         ) : (
           <RoleLoginPage portal="user" onPortalChange={setView} onLoginSuccess={handleRoleLoginSuccess} />
         )}
