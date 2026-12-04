@@ -7,6 +7,7 @@ async function request(path, options = {}) {
     ...options.headers
   };
   const res = await fetch(path, {
+    cache: "no-store",
     ...options,
     headers,
     body: options.body ? JSON.stringify(options.body) : undefined
