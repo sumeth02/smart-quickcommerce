@@ -1,6 +1,7 @@
 // Picker app: queue, claim, scan and pack orders (SCRUM-41).
 import express from "express";
 import { db, nextId } from "../data/db.js";
+import Picker from "../models/picker.model.js";
 import { badRequest, conflict, notFound, parseId } from "../utils/httpError.js";
 import { ORDER_STATUS, getOrder, updateOrderStatus } from "../services/orderService.js";
 
@@ -29,26 +30,30 @@ router.get("/queue", (req, res) => {
   res.json(queue);
 });
 
-router.post("/orders/:id/claim", (req, res) => {
-  const order = getOrder(parseId(req.params.id));
-  const { pickerId } = req.body ?? {};
-  if (!Number.isInteger(pickerId)) throw badRequest("pickerId is required");
-  const picker = db.pickers.find((p) => p.id === pickerId);
-  if (!picker) throw notFound("Picker not found");
-  if (!picker.active) throw badRequest("Picker is not active");
-  if (picker.darkStoreId !== order.darkStoreId) throw badRequest("Picker works in another dark store");
-  if (findTask(order.id)) throw conflict("Order already claimed");
-  updateOrderStatus(order.id, ORDER_STATUS.PICKING);
-  const task = {
-    id: nextId(db.pickTasks),
-    orderId: order.id,
-    pickerId,
-    status: "PICKING",
-    startedAt: new Date().toISOString(),
-    scanned: Object.fromEntries(order.items.map((l) => [l.productId, 0]))
-  };
-  db.pickTasks.push(task);
-  res.status(201).json(task);
+router.post("/orders/:id/claim", async (req, res, next) => {
+  try {
+    const order = getOrder(parseId(req.params.id));
+    const { pickerId } = req.body ?? {};
+    if (!Number.isInteger(pickerId)) throw badRequest("pickerId is required");
+    const picker = await Picker.findByNumericId(pickerId);
+    if (!picker) throw notFound("Picker not found");
+    if (!picker.active) throw badRequest("Picker is not active");
+    if (picker.darkStoreId !== order.darkStoreId) throw badRequest("Picker works in another dark store");
+    if (findTask(order.id)) throw conflict("Order already claimed");
+    updateOrderStatus(order.id, ORDER_STATUS.PICKING);
+    const task = {
+      id: nextId(db.pickTasks),
+      orderId: order.id,
+      pickerId,
+      status: "PICKING",
+      startedAt: new Date().toISOString(),
+      scanned: Object.fromEntries(order.items.map((l) => [l.productId, 0]))
+    };
+    db.pickTasks.push(task);
+    res.status(201).json(task);
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.post("/orders/:id/scan", (req, res) => {
