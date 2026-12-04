@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { api, getCustomerId } from "./api.js";
+import { api, getCurrentCustomer, getCustomerId, logout } from "./api.js";
 import Header from "./components/Header.jsx";
 import ProductGrid from "./components/ProductGrid.jsx";
 import CartPanel from "./components/CartPanel.jsx";
@@ -7,6 +7,10 @@ import OrderTracking from "./components/OrderTracking.jsx";
 import ViewTabs from "./components/ViewTabs.jsx";
 import PickerPage from "./pages/PickerPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
+import DeliveryPage from "./pages/DeliveryPage.jsx";
+import RoleLoginPage from "./pages/RoleLoginPage.jsx";
+import Footer from "./components/Footer.jsx";
+import useRoute from "./hooks/useRoute.js";
 
 export const LOCATIONS = [
   { label: "La Défense", lat: 48.8925, lng: 2.2365 },
@@ -19,12 +23,25 @@ export default function App() {
   const [location, setLocation] = useState(LOCATIONS[1]);
   const [catalog, setCatalog] = useState(null);
   const [catalogError, setCatalogError] = useState("");
-  const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState({}); // productId -> quantity
-  const [cartOpen, setCartOpen] = useState(false);
-  const [trackingId, setTrackingId] = useState(null);
-  const [view, setView] = useState("shop");
+  const { route, navigate } = useRoute();
+  const { view, category, cartOpen, trackingId } = route;
+  const [currentUser, setCurrentUser] = useState(getCurrentCustomer);
+
+  const setView = (nextView, options = {}) => navigate(nextView, options);
+  const setShopState = (patch) => navigate("shop", { category, cartOpen, trackingId, ...patch });
+
+  const handleRoleLoginSuccess = (customer, nextView) => {
+    setCurrentUser(customer);
+    navigate(nextView);
+  };
+
+  const handleLogout = () => {
+    logout();
+    setCurrentUser(null);
+    navigate("shop");
+  };
 
   const loadCatalog = () => {
     setCatalogError("");
@@ -38,6 +55,10 @@ export default function App() {
   };
 
   useEffect(loadCatalog, [location]);
+  useEffect(() => {
+    if (view === "shop") loadCatalog();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view]);
   useEffect(() => setCart({}), [catalog?.store?.id]); // a cart belongs to one dark store
 
   const products = catalog?.products ?? [];
@@ -65,21 +86,59 @@ export default function App() {
 
   const onOrderPlaced = (order) => {
     setCart({});
-    setCartOpen(false);
-    setTrackingId(order.id);
+    setShopState({ cartOpen: false, trackingId: order.id });
     loadCatalog(); // stock changed
   };
 
-  if (view === "picker") {
+  if (view === "login-user" || view === "register-user" || view === "login-delivery" || view === "login-manager") {
+    const portal = view === "register-user" ? "user" : view.replace("login-", "");
+    const mode = view === "register-user" ? "register" : "login";
     return (
       <div className="app">
-        <ViewTabs view={view} onChange={setView} />
-        <PickerPage />
+        <ViewTabs view={view} onChange={setView} user={currentUser} onLogout={handleLogout} />
+        <RoleLoginPage
+          portal={portal}
+          mode={mode}
+          onPortalChange={setView}
+          onLoginSuccess={handleRoleLoginSuccess}
+        />
+        <Footer />
+      </div>
+    );
+  }
+
+  if (view === "manager" || view === "picker") {
+    const canManage = currentUser?.role === "manager" || currentUser?.role === "admin";
+    return (
+      <div className="app">
+        <ViewTabs view={canManage ? "manager" : "login-manager"} onChange={setView} user={currentUser} onLogout={handleLogout} />
+        {canManage ? (
+          <PickerPage />
+        ) : (
+          <RoleLoginPage portal="manager" onPortalChange={setView} onLoginSuccess={handleRoleLoginSuccess} />
+        )}
+        <Footer />
+      </div>
+    );
+  }
+
+  if (view === "delivery") {
+    const canDeliver = currentUser?.role === "delivery" || currentUser?.role === "admin";
+    return (
+      <div className="app">
+        <ViewTabs view={canDeliver ? "delivery" : "login-delivery"} onChange={setView} user={currentUser} onLogout={handleLogout} />
+        {canDeliver ? (
+          <DeliveryPage />
+        ) : (
+          <RoleLoginPage portal="delivery" onPortalChange={setView} onLoginSuccess={handleRoleLoginSuccess} />
+        )}
+        <Footer />
       </div>
     );
   }
 
   if (view === "admin") {
+    const isAdmin = currentUser?.role === "admin";
     return (
       <div className="app">
         <Header
@@ -91,11 +150,16 @@ export default function App() {
           onSearch={setSearch}
           cartCount={cartCount}
           cartTotal={cartTotal}
-          onOpenCart={() => setCartOpen(true)}
-          onOpenOrders={() => setTrackingId("list")}
+          onOpenCart={() => setShopState({ cartOpen: true, trackingId: null })}
+          onOpenOrders={() => setShopState({ trackingId: "list", cartOpen: false })}
         />
-        <ViewTabs view={view} onChange={setView} />
-        <AdminPage />
+        <ViewTabs view={view} onChange={setView} user={currentUser} onLogout={handleLogout} />
+        {isAdmin ? (
+          <AdminPage onProductsChanged={loadCatalog} />
+        ) : (
+          <RoleLoginPage portal="user" onPortalChange={setView} onLoginSuccess={handleRoleLoginSuccess} />
+        )}
+        <Footer />
       </div>
     );
   }
@@ -111,10 +175,10 @@ export default function App() {
         onSearch={setSearch}
         cartCount={cartCount}
         cartTotal={cartTotal}
-        onOpenCart={() => setCartOpen(true)}
-        onOpenOrders={() => setTrackingId("list")}
+        onOpenCart={() => setShopState({ cartOpen: true, trackingId: null })}
+        onOpenOrders={() => setShopState({ trackingId: "list", cartOpen: false })}
       />
-      <ViewTabs view={view} onChange={setView} />
+      <ViewTabs view={view} onChange={setView} user={currentUser} onLogout={handleLogout} />
       <main className="main">
         {catalogError ? (
           <div className="empty-state">
@@ -165,7 +229,11 @@ export default function App() {
 
             <nav className="categories" aria-label="Categories">
               {["All", ...catalog.categories].map((c) => (
-                <button key={c} className={c === category ? "chip active" : "chip"} onClick={() => setCategory(c)}>
+                <button
+                  key={c}
+                  className={c === category ? "chip active" : "chip"}
+                  onClick={() => setShopState({ category: c })}
+                >
                   {c}
                 </button>
               ))}
@@ -184,7 +252,7 @@ export default function App() {
           location={location}
           customerId={customerId}
           onChange={changeQty}
-          onClose={() => setCartOpen(false)}
+          onClose={() => setShopState({ cartOpen: false })}
           onOrderPlaced={onOrderPlaced}
         />
       )}
@@ -193,18 +261,19 @@ export default function App() {
         <OrderTracking
           orderId={trackingId}
           customerId={customerId}
-          onSelect={setTrackingId}
-          onClose={() => setTrackingId(null)}
+          onSelect={(id) => setShopState({ trackingId: id, cartOpen: false })}
+          onClose={() => setShopState({ trackingId: null })}
           onCancelled={loadCatalog}
         />
       )}
 
       {cartCount > 0 && !cartOpen && (
-        <button className="floating-cart" onClick={() => setCartOpen(true)}>
+        <button className="floating-cart" onClick={() => setShopState({ cartOpen: true, trackingId: null })}>
           <span>{cartCount} item{cartCount > 1 ? "s" : ""} · €{cartTotal.toFixed(2)}</span>
           <strong>View cart →</strong>
         </button>
       )}
+      <Footer />
     </div>
   );
 }

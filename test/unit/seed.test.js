@@ -7,6 +7,7 @@ describe("db seed on startup", () => {
   it("loads dark stores and inventory when imported", () => {
     expect(db.darkStores.length).toBeGreaterThan(0);
     expect(seedProducts().length).toBeGreaterThan(0);
+    expect(seedProducts().every((p) => typeof p.imageUrl === "string" && p.imageUrl.startsWith("https://"))).toBe(true);
     expect(db.inventory.length).toBe(db.darkStores.length * seedProducts().length);
   });
 });

@@ -4,7 +4,8 @@ import {
   hashPassword,
   verifyPassword,
   signToken,
-  sanitizeCustomer
+  sanitizeCustomer,
+  isOwnerUser
 } from "../services/authService.js";
 import { requireAuth } from "../middleware/auth.js";
 import { HttpError, badRequest, conflict, notFound } from "../utils/httpError.js";
@@ -14,7 +15,7 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // POST /api/auth/register
 router.post("/register", (req, res) => {
-  const { name, email, password, phone } = req.body ?? {};
+  const { name, email, password, phone, address } = req.body ?? {};
 
   if (typeof name !== "string" || !name.trim()) {
     throw badRequest("name is required");
@@ -38,6 +39,7 @@ router.post("/register", (req, res) => {
     email: normalizedEmail,
     role: "customer",
     phone: typeof phone === "string" && phone.trim() ? phone.trim() : null,
+    address: typeof address === "string" && address.trim() ? address.trim() : null,
     passwordHash: hashPassword(password),
     createdAt: new Date().toISOString()
   };
@@ -45,7 +47,13 @@ router.post("/register", (req, res) => {
   db.customers.push(customer);
   saveDbToFile();
 
-  const token = signToken({ id: customer.id, email: customer.email, name: customer.name, role: customer.role });
+  const token = signToken({
+    id: customer.id,
+    email: customer.email,
+    name: customer.name,
+    role: customer.role,
+    isOwner: isOwnerUser(customer)
+  });
   res.status(201).json({ customer: sanitizeCustomer(customer), token });
 });
 
@@ -67,7 +75,8 @@ router.post("/login", (req, res) => {
     id: customer.id,
     email: customer.email,
     name: customer.name,
-    role: customer.role || "customer"
+    role: customer.role || "customer",
+    isOwner: isOwnerUser(customer)
   });
   res.json({ customer: sanitizeCustomer(customer), token });
 });

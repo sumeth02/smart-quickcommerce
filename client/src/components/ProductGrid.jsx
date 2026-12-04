@@ -24,14 +24,14 @@ export default function ProductGrid({ products, cart, onChange }) {
                   />
                 ) : null}
                 <span
-                  className="fallback-emoji"
+                  className="fallback-placeholder"
                   style={{ display: p.imageUrl ? "none" : "flex" }}
                   aria-hidden="true"
                 >
-                  {p.emoji || "🛒"}
+                  {p.name.slice(0, 2).toUpperCase()}
                 </span>
               </div>
-              <span className="eta-badge">⏱ 10 MINS</span>
+              <span className="eta-badge">10 MIN</span>
             </div>
             
             <div className="card-body">

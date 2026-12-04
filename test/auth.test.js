@@ -14,7 +14,8 @@ describe("Authentication & Customers API (SCRUM-38)", () => {
         name: "Joseph Rayar",
         email: "Joseph@Example.com",
         password: "password123",
-        phone: "+33600000000"
+        phone: "+33600000000",
+        address: "12 Avenue Léonard de Vinci, Courbevoie"
       });
 
       expect(res.status).toBe(201);
@@ -24,7 +25,9 @@ describe("Authentication & Customers API (SCRUM-38)", () => {
         name: "Joseph Rayar",
         email: "joseph@example.com",
         role: "customer",
-        phone: "+33600000000"
+        isOwner: false,
+        phone: "+33600000000",
+        address: "12 Avenue Léonard de Vinci, Courbevoie"
       });
       expect(res.body.customer).not.toHaveProperty("passwordHash");
     });
@@ -149,8 +152,9 @@ describe("Authentication & Customers API (SCRUM-38)", () => {
   });
 
   describe("/api/customers CRUD", () => {
-    const adminToken = signToken({ id: 1, email: "contact@josephrayar.me", role: "admin" });
-    const customerToken = signToken({ id: 2, email: "customer@example.com", role: "customer" });
+    const adminToken = signToken({ id: 1, email: "contact@josephrayar.me", role: "admin", isOwner: true });
+    const secondaryAdminToken = signToken({ id: 99, email: "other-admin@example.com", role: "admin", isOwner: false });
+    const customerToken = signToken({ id: 2, email: "customer@example.com", role: "customer", isOwner: false });
 
     it("requires admin authentication for GET /api/customers", async () => {
       // 401 without auth
@@ -162,6 +166,101 @@ describe("Authentication & Customers API (SCRUM-38)", () => {
         .get("/api/customers")
         .set("Authorization", `Bearer ${customerToken}`);
       expect(forbidden.status).toBe(403);
+    });
+
+    it("allows only the owner account to create admin/staff accounts, edit info, and assign roles", async () => {
+      // Non-owner admin cannot create, edit, or delete users (403)
+      const nonOwnerCreate = await api()
+        .post("/api/customers")
+        .set("Authorization", `Bearer ${secondaryAdminToken}`)
+        .send({
+          name: "Sneaky Admin",
+          email: "sneaky@example.com",
+          password: "password123",
+          role: "admin"
+        });
+      expect(nonOwnerCreate.status).toBe(403);
+
+      // Owner can create admin, delivery, and manager accounts with full details
+      const createdDelivery = await api()
+        .post("/api/customers")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          name: "Alex Rider",
+          email: "alex@example.com",
+          password: "password123",
+          phone: "0611223344",
+          address: "5 Rue de la Roquette, Paris",
+          role: "delivery"
+        });
+      expect(createdDelivery.status).toBe(201);
+      expect(createdDelivery.body).toMatchObject({
+        name: "Alex Rider",
+        email: "alex@example.com",
+        phone: "0611223344",
+        address: "5 Rue de la Roquette, Paris",
+        role: "delivery",
+        isOwner: false
+      });
+
+      const createdManager = await api()
+        .post("/api/customers")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          name: "Sam Manager",
+          email: "sam@example.com",
+          password: "password123",
+          role: "manager"
+        });
+      expect(createdManager.status).toBe(201);
+      expect(createdManager.body.role).toBe("manager");
+
+      const createdAdmin = await api()
+        .post("/api/customers")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          name: "Second Admin",
+          email: "admin2@example.com",
+          password: "password123",
+          role: "admin"
+        });
+      expect(createdAdmin.status).toBe(201);
+      expect(createdAdmin.body.role).toBe("admin");
+      expect(createdAdmin.body.isOwner).toBe(false);
+
+      // Non-owner admin cannot edit or delete another user
+      const nonOwnerEdit = await api()
+        .put(`/api/customers/${createdDelivery.body.id}`)
+        .set("Authorization", `Bearer ${secondaryAdminToken}`)
+        .send({ role: "admin" });
+      expect(nonOwnerEdit.status).toBe(403);
+
+      const nonOwnerDelete = await api()
+        .delete(`/api/customers/${createdDelivery.body.id}`)
+        .set("Authorization", `Bearer ${secondaryAdminToken}`);
+      expect(nonOwnerDelete.status).toBe(403);
+
+      // Owner cannot demote or delete themselves
+      const demoteSelf = await api()
+        .put("/api/customers/1")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ role: "customer" });
+      expect(demoteSelf.status).toBe(400);
+
+      const deleteSelf = await api()
+        .delete("/api/customers/1")
+        .set("Authorization", `Bearer ${adminToken}`);
+      expect(deleteSelf.status).toBe(400);
+
+      // Validation errors on POST /api/customers
+      expect(
+        (await api().post("/api/customers").set("Authorization", `Bearer ${adminToken}`).send({
+          name: "Bad Role",
+          email: "badrole@example.com",
+          password: "password123",
+          role: "superuser"
+        })).status
+      ).toBe(400);
     });
 
     it("lists, gets, updates, and deletes customers without leaking passwordHash", async () => {
@@ -190,35 +289,49 @@ describe("Authentication & Customers API (SCRUM-38)", () => {
       expect(one.status).toBe(200);
       expect(one.body.name).toBe("User One");
 
-      // PUT /:id
+      // PUT /:id as owner (updating details + role)
       const updated = await api()
         .put(`/api/customers/${c1.body.customer.id}`)
-        .send({ name: "User One Updated", phone: "0699999999", email: "one.new@example.com" });
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          name: "User One Updated",
+          phone: "0699999999",
+          address: "20 Rue Lafayette, Paris",
+          email: "one.new@example.com",
+          role: "delivery"
+        });
       expect(updated.status).toBe(200);
       expect(updated.body).toMatchObject({
         name: "User One Updated",
         phone: "0699999999",
-        email: "one.new@example.com"
+        address: "20 Rue Lafayette, Paris",
+        email: "one.new@example.com",
+        role: "delivery"
       });
 
       // PUT /:id validation & duplicate email conflict
       const badUpdate = await api()
         .put(`/api/customers/${c1.body.customer.id}`)
+        .set("Authorization", `Bearer ${adminToken}`)
         .send({ name: "   " });
       expect(badUpdate.status).toBe(400);
 
       const badEmail = await api()
         .put(`/api/customers/${c1.body.customer.id}`)
+        .set("Authorization", `Bearer ${adminToken}`)
         .send({ email: "invalid" });
       expect(badEmail.status).toBe(400);
 
       const conflictUpdate = await api()
         .put(`/api/customers/${c1.body.customer.id}`)
+        .set("Authorization", `Bearer ${adminToken}`)
         .send({ email: c2.body.customer.email });
       expect(conflictUpdate.status).toBe(409);
 
-      // DELETE /:id
-      const del = await api().delete(`/api/customers/${c1.body.customer.id}`);
+      // DELETE /:id as owner
+      const del = await api()
+        .delete(`/api/customers/${c1.body.customer.id}`)
+        .set("Authorization", `Bearer ${adminToken}`);
       expect(del.status).toBe(204);
 
       const afterDel = await api().get(`/api/customers/${c1.body.customer.id}`);

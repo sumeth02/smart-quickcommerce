@@ -1,0 +1,137 @@
+.role-login-page {
+  max-width: 520px;
+  margin: 28px auto;
+  padding: 0 16px;
+}
+
+.role-login-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+  box-shadow: 0 8px 24px rgba(29, 21, 48, 0.06);
+}
+
+.portal-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.portal-switcher button {
+  padding: 9px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.portal-switcher button.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.role-login-header {
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.role-login-icon {
+  font-size: 2rem;
+  display: inline-block;
+  margin-bottom: 6px;
+}
+
+.role-login-header h1 {
+  margin: 0 0 6px;
+  font-family: "Fraunces", Georgia, serif;
+  color: var(--brand-dark);
+  font-size: 1.5rem;
+}
+
+.role-login-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.role-auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.role-auth-tabs button {
+  padding: 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.role-auth-tabs button.active {
+  background: #eff6ff;
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.role-login-error {
+  background: #fee2e2;
+  color: #991b1b;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  margin-bottom: 14px;
+}
+
+.role-login-form {
+  display: grid;
+  gap: 12px;
+}
+
+.role-login-form label {
+  display: grid;
+  gap: 5px;
+}
+
+.role-login-form label span {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.role-login-form input {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font: inherit;
+}
+
+.role-login-form input:focus {
+  outline: 2px solid var(--brand);
+}
+
+.role-login-submit {
+  margin-top: 6px;
+  border: none;
+  border-radius: 12px;
+  background: var(--green);
+  color: #fff;
+  padding: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.role-login-submit:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
