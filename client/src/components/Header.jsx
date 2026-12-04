@@ -32,7 +32,7 @@ export default function Header({
       <div className="brand">
         <span className="logo">QB</span>
         <div>
-          <strong>QuickBasket</strong>
+          <strong>TheBasket</strong>
           <small>{store ? `⚡ ~10 min · ${store.name.replace("Dark Store - ", "")}` : "Finding your store…"}</small>
         </div>
       </div>
