@@ -1,10 +1,9 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { api } from "./helpers.js";
-import { db, resetDb } from "../src/data/db.js";
-
-beforeEach(() => resetDb());
+import { describe, it, expect } from "vitest";
+import { api, useTestDb } from "./helpers.js";
+import { db } from "../src/data/db.js";
 
 describe("Pickers CRUD", () => {
+  useTestDb();
   it("GET /api/pickers returns the seeded pickers, with a store filter", async () => {
     const all = await api().get("/api/pickers");
     expect(all.status).toBe(200);

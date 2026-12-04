@@ -1,9 +1,9 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { api } from "./helpers.js";
-import { db, nextId, resetDb } from "../src/data/db.js";
+import { describe, it, expect } from "vitest";
+import { api, useTestDb } from "./helpers.js";
+import { db, nextId } from "../src/data/db.js";
+import Picker from "../src/models/picker.model.js";
 
-beforeEach(() => resetDb());
-
+useTestDb();
 function seedOrder({ createdAt = new Date().toISOString(), darkStoreId = db.darkStores[0].id } = {}) {
   const order = {
     id: nextId(db.orders),
@@ -64,7 +64,7 @@ describe("Picker claim", () => {
     expect((await api().post(url).send({ pickerId: 9999 })).status).toBe(404);
     const other = db.pickers.find((p) => p.darkStoreId !== order.darkStoreId);
     expect((await api().post(url).send({ pickerId: other.id })).status).toBe(400);
-    pickerFor(order).active = false;
+    await Picker.updateOne({ id: pickerFor(order).id }, { active: false });
     expect((await api().post(url).send({ pickerId: pickerFor(order).id })).status).toBe(400);
     expect((await api().post("/api/picker/orders/9999/claim").send({ pickerId: 1 })).status).toBe(404);
   });

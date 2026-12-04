@@ -1,8 +1,9 @@
 import request from "supertest";
 import app from "../src/app.js";
-import { resetDb } from "../src/data/db.js";
+import { db, resetDb } from "../src/data/db.js";
 import { connectToDb, disconnectFromDb } from "../src/db/mongo.js";
 import Product from "../src/models/product.model.js";
+import Picker from "../src/models/picker.model.js";
 
 export const api = () => request(app);
 
@@ -20,9 +21,10 @@ export function useTestDb() {
     await connectToDb(process.env.MONGO_URI, { dbName: process.env.MONGO_TEST_DB || "sqgs_test" });
   });
 
-  beforeEach(async () => {
+    beforeEach(async () => {
     resetDb();
     await Product.resetToSeed();
+    await Picker.resetToSeed(db.darkStores);
   });
 
   afterAll(async () => {
