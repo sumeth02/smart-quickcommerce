@@ -3,6 +3,7 @@ import express from "express";
 import { db, nextId } from "../data/db.js";
 import Product from "../models/product.model.js";
 import Inventory from "../models/inventory.model.js";
+import { scheduleGitHubSync } from "../services/githubSyncService.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { badRequest, notFound, parseId } from "../utils/httpError.js";
 import { findNearestStore, isValidCoordinate } from "../utils/geo.js";
@@ -72,12 +73,14 @@ router.post("/", asyncHandler(async (req, res) => {
       }))
     );
   }
+  scheduleGitHubSync("darkstore-create");
   res.status(201).json(store);
 }));
 
 router.put("/:id", (req, res) => {
   const store = findStore(parseId(req.params.id));
   Object.assign(store, validateStore(req.body, { partial: true }));
+  scheduleGitHubSync("darkstore-update");
   res.json(store);
 });
 
@@ -86,6 +89,7 @@ router.delete("/:id", asyncHandler(async (req, res) => {
   findStore(id);
   db.darkStores = db.darkStores.filter((s) => s.id !== id);
   await Inventory.deleteMany({ darkStoreId: id });
+  scheduleGitHubSync("darkstore-delete");
   res.status(204).end();
 }));
 

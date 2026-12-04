@@ -3,6 +3,7 @@ import express from "express";
 import { db } from "../data/db.js";
 import { badRequest, conflict, notFound, parseId } from "../utils/httpError.js";
 import { checkLowStock } from "../services/alertService.js";
+import { scheduleGitHubSync } from "../services/githubSyncService.js";
 import Product from "../models/product.model.js";
 import Inventory from "../models/inventory.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -44,6 +45,7 @@ router.put("/alerts/:id/resolve", (req, res) => {
   const alert = db.inventoryAlerts.find((a) => a.id === id);
   if (!alert) throw notFound("Alert not found");
   alert.status = "RESOLVED";
+  scheduleGitHubSync("alert-resolve");
   res.json(alert);
 });
 
@@ -62,6 +64,7 @@ router.post("/", asyncHandler(async (req, res) => {
   }
   const row = await Inventory.create({ darkStoreId, productId, quantity, lowStockThreshold });
   checkLowStock(row);
+  scheduleGitHubSync("inventory-create");
   res.status(201).json(row);
 }));
 
@@ -78,6 +81,7 @@ router.put("/:id", asyncHandler(async (req, res) => {
   }
   await row.save();
   checkLowStock(row);
+  scheduleGitHubSync("inventory-update");
   res.json(row);
 }));
 
@@ -89,6 +93,7 @@ router.patch("/:id/adjust", asyncHandler(async (req, res) => {
   row.quantity += delta;
   await row.save();
   checkLowStock(row);
+  scheduleGitHubSync("inventory-adjust");
   res.json(row);
 }));
 
@@ -99,6 +104,7 @@ router.delete("/:id", asyncHandler(async (req, res) => {
   for (const alert of db.inventoryAlerts) {
     if (alert.inventoryId === id && alert.status === "OPEN") alert.status = "RESOLVED";
   }
+  scheduleGitHubSync("inventory-delete");
   res.status(204).end();
 }));
 

@@ -15,6 +15,7 @@ import pickerRoutes from "./routes/picker.routes.js";
 import pickerStaffRoutes from "./routes/pickers.routes.js";
 import riderRoutes from "./routes/riders.routes.js";
 import deliveryRoutes from "./routes/deliveries.routes.js";
+import syncRoutes from "./routes/sync.routes.js";
 import { errorHandler, notFoundHandler } from "./utils/errorHandler.js";
 
 const app = express();
@@ -55,6 +56,7 @@ app.use("/api/picker", pickerRoutes);
 app.use("/api/pickers", pickerStaffRoutes);
 app.use("/api/riders", riderRoutes);
 app.use("/api/deliveries", deliveryRoutes);
+app.use("/api/sync", syncRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

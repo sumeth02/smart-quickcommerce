@@ -3,6 +3,7 @@
 
 import Inventory from "../models/inventory.model.js";
 import { conflict } from "../utils/httpError.js";
+import { scheduleGitHubSync } from "./githubSyncService.js";
 
 // Listeners notified after any stock change (low-stock alert module subscribes here).
 const listeners = new Set();
@@ -50,6 +51,7 @@ export async function reserveStock(darkStoreId, items) {
     await row.save();
     emit(row);
   }
+  if (items.length > 0) scheduleGitHubSync("order-stock-reserve");
 }
 
 export async function releaseStock(darkStoreId, items) {
@@ -57,12 +59,15 @@ export async function releaseStock(darkStoreId, items) {
   const rows = await Inventory.find({ darkStoreId, productId: { $in: productIds } });
   const byProduct = new Map(rows.map((r) => [r.productId, r]));
 
+  let released = false;
   for (const { productId, quantity } of items) {
     const row = byProduct.get(productId);
     if (row) {
       row.quantity += quantity;
       await row.save();
       emit(row);
+      released = true;
     }
   }
+  if (released) scheduleGitHubSync("order-stock-release");
 }

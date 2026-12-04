@@ -3,6 +3,7 @@ import express from "express";
 import { db, nextId } from "../data/db.js";
 import { badRequest, conflict, notFound, parseId } from "../utils/httpError.js";
 import { checkLowStock } from "../services/alertService.js";
+import { scheduleGitHubSync } from "../services/githubSyncService.js";
 import Product from "../models/product.model.js";
 import Inventory from "../models/inventory.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -41,6 +42,7 @@ router.post("/", asyncHandler(async (req, res) => {
     createdAt: new Date().toISOString()
   };
   db.replenishments.push(replenishment);
+  scheduleGitHubSync("replenishment-create");
   res.status(201).json(replenishment);
 }));
 
@@ -49,6 +51,7 @@ router.put("/:id/ship", (req, res) => {
   if (replenishment.status !== "REQUESTED") throw conflict("Only a REQUESTED replenishment can be shipped");
   replenishment.status = "SHIPPED";
   replenishment.shippedAt = new Date().toISOString();
+  scheduleGitHubSync("replenishment-ship");
   res.json(replenishment);
 });
 
@@ -72,6 +75,7 @@ router.put("/:id/receive", asyncHandler(async (req, res) => {
   }
   replenishment.status = "RECEIVED";
   replenishment.receivedAt = new Date().toISOString();
+  scheduleGitHubSync("replenishment-receive");
   res.json(replenishment);
 }));
 
@@ -79,6 +83,7 @@ router.delete("/:id", (req, res) => {
   const replenishment = findReplenishment(parseId(req.params.id));
   if (replenishment.status !== "REQUESTED") throw conflict("Only a REQUESTED replenishment can be deleted");
   db.replenishments = db.replenishments.filter((r) => r.id !== replenishment.id);
+  scheduleGitHubSync("replenishment-delete");
   res.status(204).end();
 });
 

@@ -1,0 +1,647 @@
+{
+  "updatedAt": "2026-12-04T14:44:13.212Z",
+  "source": "seed-init",
+  "darkStores": [
+    {
+      "id": 1,
+      "name": "Dark Store - La Défense",
+      "address": "Parvis de La Défense, Puteaux",
+      "lat": 48.8918,
+      "lng": 2.2389,
+      "radiusKm": 3,
+      "isOpen": true
+    },
+    {
+      "id": 2,
+      "name": "Dark Store - Bastille",
+      "address": "Place de la Bastille, Paris 11e",
+      "lat": 48.8532,
+      "lng": 2.3692,
+      "radiusKm": 3,
+      "isOpen": true
+    },
+    {
+      "id": 3,
+      "name": "Dark Store - Montparnasse",
+      "address": "Bd du Montparnasse, Paris 14e",
+      "lat": 48.8422,
+      "lng": 2.3211,
+      "radiusKm": 3,
+      "isOpen": true
+    }
+  ],
+  "products": [
+    {
+      "id": 1,
+      "name": "Bananas (1 kg)",
+      "category": "Fruits & Vegetables",
+      "price": 1.99,
+      "unit": "1 kg",
+      "emoji": "🍌",
+      "imageUrl": "https://upload.wikimedia.org/wikipedia/commons/d/de/Bananavarieties.jpg"
+    },
+    {
+      "id": 2,
+      "name": "Gala Apples (6 pcs)",
+      "category": "Fruits & Vegetables",
+      "price": 2.79,
+      "unit": "6 pcs",
+      "emoji": "🍎",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Gala_apples_on_cloth.jpg/500px-Gala_apples_on_cloth.jpg"
+    },
+    {
+      "id": 3,
+      "name": "Tomatoes (500 g)",
+      "category": "Fruits & Vegetables",
+      "price": 1.89,
+      "unit": "500 g",
+      "emoji": "🍅",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Tomato_je.jpg/500px-Tomato_je.jpg"
+    },
+    {
+      "id": 4,
+      "name": "Avocados (2 pcs)",
+      "category": "Fruits & Vegetables",
+      "price": 2.49,
+      "unit": "2 pcs",
+      "emoji": "🥑",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/Persea_americana_fruit_2.JPG/500px-Persea_americana_fruit_2.JPG"
+    },
+    {
+      "id": 5,
+      "name": "Whole Milk (1 L)",
+      "category": "Dairy & Eggs",
+      "price": 1.15,
+      "unit": "1 L",
+      "emoji": "🥛",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Glass_of_Milk_%2833657535532%29.jpg/500px-Glass_of_Milk_%2833657535532%29.jpg"
+    },
+    {
+      "id": 6,
+      "name": "Free-range Eggs (12)",
+      "category": "Dairy & Eggs",
+      "price": 3.49,
+      "unit": "12 pcs",
+      "emoji": "🥚",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Eggs_in_carton.jpg/500px-Eggs_in_carton.jpg"
+    },
+    {
+      "id": 7,
+      "name": "Greek Yogurt (4 x 125 g)",
+      "category": "Dairy & Eggs",
+      "price": 2.29,
+      "unit": "4 x 125 g",
+      "emoji": "🥣",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/Joghurt.jpg/500px-Joghurt.jpg"
+    },
+    {
+      "id": 8,
+      "name": "Emmental Cheese (250 g)",
+      "category": "Dairy & Eggs",
+      "price": 2.99,
+      "unit": "250 g",
+      "emoji": "🧀",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/38/Emmentaler_Premier_Cru.jpg/500px-Emmentaler_Premier_Cru.jpg"
+    },
+    {
+      "id": 9,
+      "name": "Baguette",
+      "category": "Bakery",
+      "price": 1.1,
+      "unit": "1 pc",
+      "emoji": "🥖",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/86/Baguettes%2C_Paris%2C_France_-_panoramio.jpg/500px-Baguettes%2C_Paris%2C_France_-_panoramio.jpg"
+    },
+    {
+      "id": 10,
+      "name": "Croissants (4 pcs)",
+      "category": "Bakery",
+      "price": 3.2,
+      "unit": "4 pcs",
+      "emoji": "🥐",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Croissant-Petr_Kratochvil.jpg/500px-Croissant-Petr_Kratochvil.jpg"
+    },
+    {
+      "id": 11,
+      "name": "Basmati Rice (1 kg)",
+      "category": "Pantry",
+      "price": 2.95,
+      "unit": "1 kg",
+      "emoji": "🍚",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Khyma_and_Basmati_rice.jpg/500px-Khyma_and_Basmati_rice.jpg"
+    },
+    {
+      "id": 12,
+      "name": "Penne Pasta (500 g)",
+      "category": "Pantry",
+      "price": 1.25,
+      "unit": "500 g",
+      "emoji": "🍝",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Pennelisce_closeup.png/500px-Pennelisce_closeup.png"
+    },
+    {
+      "id": 13,
+      "name": "Olive Oil (500 ml)",
+      "category": "Pantry",
+      "price": 5.9,
+      "unit": "500 ml",
+      "emoji": "🫒",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Oliven_V1.jpg/500px-Oliven_V1.jpg"
+    },
+    {
+      "id": 14,
+      "name": "Orange Juice (1 L)",
+      "category": "Beverages",
+      "price": 2.39,
+      "unit": "1 L",
+      "emoji": "🧃",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Orangejuice.jpg/500px-Orangejuice.jpg"
+    },
+    {
+      "id": 15,
+      "name": "Sparkling Water (6 x 1 L)",
+      "category": "Beverages",
+      "price": 3.1,
+      "unit": "6 x 1 L",
+      "emoji": "💧",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ce/Water_Bottle_%2851308317077%29.jpg/500px-Water_Bottle_%2851308317077%29.jpg"
+    },
+    {
+      "id": 16,
+      "name": "Ground Coffee (250 g)",
+      "category": "Beverages",
+      "price": 4.6,
+      "unit": "250 g",
+      "emoji": "☕",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Roasted_coffee_beans.jpg/500px-Roasted_coffee_beans.jpg"
+    },
+    {
+      "id": 17,
+      "name": "Dark Chocolate (100 g)",
+      "category": "Snacks",
+      "price": 1.79,
+      "unit": "100 g",
+      "emoji": "🍫",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Green_and_Black%27s_dark_chocolate_bar_2.jpg/500px-Green_and_Black%27s_dark_chocolate_bar_2.jpg"
+    },
+    {
+      "id": 18,
+      "name": "Salted Chips (150 g)",
+      "category": "Snacks",
+      "price": 1.99,
+      "unit": "150 g",
+      "emoji": "🥔",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Potato-Chips.jpg/500px-Potato-Chips.jpg"
+    },
+    {
+      "id": 19,
+      "name": "Toilet Paper (6 rolls)",
+      "category": "Household",
+      "price": 3.99,
+      "unit": "6 rolls",
+      "emoji": "🧻",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Toiletpapier_%28Gobran111%29.jpg/500px-Toiletpapier_%28Gobran111%29.jpg"
+    },
+    {
+      "id": 20,
+      "name": "Dish Soap (500 ml)",
+      "category": "Household",
+      "price": 2.15,
+      "unit": "500 ml",
+      "emoji": "🧼",
+      "imageUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Afwasmiddel.jpg/500px-Afwasmiddel.jpg"
+    }
+  ],
+  "inventory": [
+    {
+      "id": 1,
+      "darkStoreId": 1,
+      "productId": 1,
+      "quantity": 20,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 2,
+      "darkStoreId": 1,
+      "productId": 2,
+      "quantity": 27,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 3,
+      "darkStoreId": 1,
+      "productId": 3,
+      "quantity": 34,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 4,
+      "darkStoreId": 1,
+      "productId": 4,
+      "quantity": 1,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 5,
+      "darkStoreId": 1,
+      "productId": 5,
+      "quantity": 8,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 6,
+      "darkStoreId": 1,
+      "productId": 6,
+      "quantity": 15,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 7,
+      "darkStoreId": 1,
+      "productId": 7,
+      "quantity": 22,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 8,
+      "darkStoreId": 1,
+      "productId": 8,
+      "quantity": 29,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 9,
+      "darkStoreId": 1,
+      "productId": 9,
+      "quantity": 36,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 10,
+      "darkStoreId": 1,
+      "productId": 10,
+      "quantity": 3,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 11,
+      "darkStoreId": 1,
+      "productId": 11,
+      "quantity": 10,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 12,
+      "darkStoreId": 1,
+      "productId": 12,
+      "quantity": 17,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 13,
+      "darkStoreId": 1,
+      "productId": 13,
+      "quantity": 24,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 14,
+      "darkStoreId": 1,
+      "productId": 14,
+      "quantity": 31,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 15,
+      "darkStoreId": 1,
+      "productId": 15,
+      "quantity": 38,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 16,
+      "darkStoreId": 1,
+      "productId": 16,
+      "quantity": 5,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 17,
+      "darkStoreId": 1,
+      "productId": 17,
+      "quantity": 12,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 18,
+      "darkStoreId": 1,
+      "productId": 18,
+      "quantity": 19,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 19,
+      "darkStoreId": 1,
+      "productId": 19,
+      "quantity": 26,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 20,
+      "darkStoreId": 1,
+      "productId": 20,
+      "quantity": 33,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 21,
+      "darkStoreId": 2,
+      "productId": 1,
+      "quantity": 33,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 22,
+      "darkStoreId": 2,
+      "productId": 2,
+      "quantity": 0,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 23,
+      "darkStoreId": 2,
+      "productId": 3,
+      "quantity": 7,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 24,
+      "darkStoreId": 2,
+      "productId": 4,
+      "quantity": 14,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 25,
+      "darkStoreId": 2,
+      "productId": 5,
+      "quantity": 21,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 26,
+      "darkStoreId": 2,
+      "productId": 6,
+      "quantity": 28,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 27,
+      "darkStoreId": 2,
+      "productId": 7,
+      "quantity": 35,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 28,
+      "darkStoreId": 2,
+      "productId": 8,
+      "quantity": 2,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 29,
+      "darkStoreId": 2,
+      "productId": 9,
+      "quantity": 9,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 30,
+      "darkStoreId": 2,
+      "productId": 10,
+      "quantity": 16,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 31,
+      "darkStoreId": 2,
+      "productId": 11,
+      "quantity": 23,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 32,
+      "darkStoreId": 2,
+      "productId": 12,
+      "quantity": 30,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 33,
+      "darkStoreId": 2,
+      "productId": 13,
+      "quantity": 37,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 34,
+      "darkStoreId": 2,
+      "productId": 14,
+      "quantity": 4,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 35,
+      "darkStoreId": 2,
+      "productId": 15,
+      "quantity": 11,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 36,
+      "darkStoreId": 2,
+      "productId": 16,
+      "quantity": 18,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 37,
+      "darkStoreId": 2,
+      "productId": 17,
+      "quantity": 25,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 38,
+      "darkStoreId": 2,
+      "productId": 18,
+      "quantity": 32,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 39,
+      "darkStoreId": 2,
+      "productId": 19,
+      "quantity": 39,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 40,
+      "darkStoreId": 2,
+      "productId": 20,
+      "quantity": 6,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 41,
+      "darkStoreId": 3,
+      "productId": 1,
+      "quantity": 6,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 42,
+      "darkStoreId": 3,
+      "productId": 2,
+      "quantity": 13,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 43,
+      "darkStoreId": 3,
+      "productId": 3,
+      "quantity": 20,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 44,
+      "darkStoreId": 3,
+      "productId": 4,
+      "quantity": 27,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 45,
+      "darkStoreId": 3,
+      "productId": 5,
+      "quantity": 34,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 46,
+      "darkStoreId": 3,
+      "productId": 6,
+      "quantity": 1,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 47,
+      "darkStoreId": 3,
+      "productId": 7,
+      "quantity": 8,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 48,
+      "darkStoreId": 3,
+      "productId": 8,
+      "quantity": 15,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 49,
+      "darkStoreId": 3,
+      "productId": 9,
+      "quantity": 22,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 50,
+      "darkStoreId": 3,
+      "productId": 10,
+      "quantity": 29,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 51,
+      "darkStoreId": 3,
+      "productId": 11,
+      "quantity": 36,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 52,
+      "darkStoreId": 3,
+      "productId": 12,
+      "quantity": 3,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 53,
+      "darkStoreId": 3,
+      "productId": 13,
+      "quantity": 10,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 54,
+      "darkStoreId": 3,
+      "productId": 14,
+      "quantity": 17,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 55,
+      "darkStoreId": 3,
+      "productId": 15,
+      "quantity": 24,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 56,
+      "darkStoreId": 3,
+      "productId": 16,
+      "quantity": 31,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 57,
+      "darkStoreId": 3,
+      "productId": 17,
+      "quantity": 38,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 58,
+      "darkStoreId": 3,
+      "productId": 18,
+      "quantity": 5,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 59,
+      "darkStoreId": 3,
+      "productId": 19,
+      "quantity": 12,
+      "lowStockThreshold": 5
+    },
+    {
+      "id": 60,
+      "darkStoreId": 3,
+      "productId": 20,
+      "quantity": 19,
+      "lowStockThreshold": 5
+    }
+  ],
+  "feeConfig": {
+    "baseFee": 1.99,
+    "smallCartThreshold": 15,
+    "smallCartFee": 1.5,
+    "freeDeliveryThreshold": 30,
+    "maxMultiplier": 2
+  },
+  "feeRules": [],
+  "inventoryAlerts": [],
+  "replenishments": []
+}

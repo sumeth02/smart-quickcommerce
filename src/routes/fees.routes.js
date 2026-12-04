@@ -1,6 +1,7 @@
 import express from "express";
 import { db, nextId } from "../data/db.js";
 import { feeConfig, getStoreDemand } from "../services/deliveryFee.js";
+import { scheduleGitHubSync } from "../services/githubSyncService.js";
 import { badRequest, notFound, parseId } from "../utils/httpError.js";
 
 const router = express.Router();
@@ -75,6 +76,7 @@ router.put("/config", (req, res) => {
   }
 
   Object.assign(feeConfig, next);
+  scheduleGitHubSync("fee-config-update");
   res.json(feeConfig);
 });
 
@@ -99,6 +101,7 @@ router.post("/rules", (req, res) => {
   const data = validateRule(req.body);
   const rule = { id: nextId(db.feeRules), ...data };
   db.feeRules.push(rule);
+  scheduleGitHubSync("fee-rule-create");
   res.status(201).json(rule);
 });
 
@@ -106,6 +109,7 @@ router.post("/rules", (req, res) => {
 router.put("/rules/:id", (req, res) => {
   const rule = findRule(parseId(req.params.id));
   Object.assign(rule, validateRule(req.body, { partial: true }));
+  scheduleGitHubSync("fee-rule-update");
   res.json(rule);
 });
 
@@ -114,6 +118,7 @@ router.delete("/rules/:id", (req, res) => {
   const id = parseId(req.params.id);
   findRule(id);
   db.feeRules = db.feeRules.filter((r) => r.id !== id);
+  scheduleGitHubSync("fee-rule-delete");
   res.status(204).end();
 });
 

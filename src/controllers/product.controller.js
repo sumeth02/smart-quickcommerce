@@ -3,6 +3,7 @@
 import Product from "../models/product.model.js";
 import Inventory from "../models/inventory.model.js";
 import { db } from "../data/db.js";
+import { scheduleGitHubSync } from "../services/githubSyncService.js";
 import { badRequest, notFound, parseId } from "../utils/httpError.js";
 import { validateProduct } from "../utils/productValidation.js";
 
@@ -56,6 +57,7 @@ export async function createProduct(req, res, next) {
         }))
       );
     }
+    scheduleGitHubSync("product-create");
     res.status(201).json(product);
   } catch (err) {
     next(err);
@@ -68,6 +70,7 @@ export async function updateProduct(req, res, next) {
     const product = await findProductOr404(req.params.id);
     product.set(validateProduct(req.body, { partial: true }));
     await product.save(); // save() so the pre("save") middleware runs
+    scheduleGitHubSync("product-update");
     res.status(200).json(product);
   } catch (err) {
     next(err);
@@ -80,6 +83,7 @@ export async function deleteProduct(req, res, next) {
     const product = await findProductOr404(req.params.id);
     await product.deleteOne();
     await Inventory.deleteMany({ productId: product.id });
+    scheduleGitHubSync("product-delete");
     res.status(204).end();
   } catch (err) {
     next(err);
