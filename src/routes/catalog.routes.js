@@ -5,7 +5,7 @@ import Product from "../models/product.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { badRequest, notFound } from "../utils/httpError.js";
 import { findNearestStore, isValidCoordinate } from "../utils/geo.js";
-import { getAvailableQuantity } from "../services/stockService.js";
+import { getStoreStockMap } from "../services/stockService.js";
 
 const router = express.Router();
 
@@ -29,10 +29,13 @@ router.get("/", asyncHandler(async (req, res) => {
     throw badRequest("Provide storeId or lat/lng");
   }
 
-  const docs = await Product.find().byCategory(category).search(q).sort({ id: 1 });
+  const [docs, stockMap] = await Promise.all([
+    Product.find().byCategory(category).search(q).sort({ id: 1 }),
+    getStoreStockMap(store.id)
+  ]);
   let products = docs.map((doc) => {
     const p = doc.toJSON();
-    const stock = getAvailableQuantity(store.id, p.id);
+    const stock = stockMap.get(p.id) ?? 0;
     return { ...p, stock, inStock: stock > 0 };
   });
   if (inStock === "true") products = products.filter((p) => p.inStock);

@@ -5,7 +5,7 @@ import Product from "../models/product.model.js";
 import { badRequest, conflict, notFound, HttpError } from "../utils/httpError.js";
 import { distanceKm, findNearestStore, isValidCoordinate } from "../utils/geo.js";
 import { calculateDeliveryFee } from "./deliveryFee.js";
-import { reserveStock, releaseStock, getAvailableQuantity } from "./stockService.js";
+import { reserveStock, releaseStock, getStoreStockMap } from "./stockService.js";
 import { processPayment, validatePayment } from "./paymentService.js";
 
 export const ORDER_STATUS = Object.freeze({
@@ -71,7 +71,10 @@ export async function buildQuote({ darkStoreId, address, items }) {
   const { store, distanceKm: distance } = resolveStore(darkStoreId, address);
   if (!store.isOpen) throw conflict("This dark store is currently closed");
 
-  const products = await Product.find({ id: { $in: lines.map((l) => l.productId) } }).lean();
+  const [products, stockMap] = await Promise.all([
+    Product.find({ id: { $in: lines.map((l) => l.productId) } }).lean(),
+    getStoreStockMap(store.id)
+  ]);
   const byId = new Map(products.map((p) => [p.id, p]));
 
   const pricedLines = lines.map(({ productId, quantity }) => {
@@ -83,7 +86,7 @@ export async function buildQuote({ darkStoreId, address, items }) {
       unitPrice: product.price,
       quantity,
       lineTotal: round2(product.price * quantity),
-      available: getAvailableQuantity(store.id, productId)
+      available: stockMap.get(productId) ?? 0
     };
   });
 
@@ -112,12 +115,12 @@ export async function createOrder({ customerId, darkStoreId, address, items, pay
   validatePayment(payment);
 
   const quote = await buildQuote({ darkStoreId, address, items });
-  reserveStock(quote.darkStoreId, quote.items);
+  await reserveStock(quote.darkStoreId, quote.items);
 
   const orderId = nextId(db.orders);
   const paymentResult = processPayment({ orderId, amount: quote.total, method: payment.method, token: payment.token });
   if (paymentResult.status === "FAILED") {
-    releaseStock(quote.darkStoreId, quote.items);
+    await releaseStock(quote.darkStoreId, quote.items);
     paymentResult.orderId = null; // no order is created for a declined payment
     throw new HttpError(402, "Payment declined", { paymentId: paymentResult.id });
   }
@@ -151,13 +154,13 @@ export function getOrder(id) {
 }
 
 /** Moves an order to a new status, enforcing the lifecycle graph. */
-export function updateOrderStatus(id, nextStatus) {
+export async function updateOrderStatus(id, nextStatus) {
   const order = getOrder(id);
   if (!Object.values(ORDER_STATUS).includes(nextStatus)) throw badRequest("Unknown order status");
   if (!TRANSITIONS[order.status].includes(nextStatus)) {
     throw conflict(`Cannot move order from ${order.status} to ${nextStatus}`);
   }
-  if (nextStatus === ORDER_STATUS.CANCELLED) releaseStock(order.darkStoreId, order.items);
+  if (nextStatus === ORDER_STATUS.CANCELLED) await releaseStock(order.darkStoreId, order.items);
   order.status = nextStatus;
   order.statusHistory.push({ status: nextStatus, at: new Date().toISOString() });
   return order;

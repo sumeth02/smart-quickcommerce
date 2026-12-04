@@ -66,29 +66,31 @@ describe("Quote (see delivery fee before paying)", () => {
 
 describe("Orders API (quick checkout)", () => {
   it("POST /api/orders places an order, takes payment and decrements stock", async () => {
-    const before = getStockRow(1, 1).quantity;
+    const before = (await getStockRow(1, 1)).quantity;
     const res = await api().post("/api/orders").send(checkout());
     expect(res.status).toBe(201);
     expect(res.body.message).toBe("Order confirmed");
     expect(res.body.order).toMatchObject({ id: 1, status: "PLACED", paymentStatus: "PAID", customerId: "c1" });
-    expect(getStockRow(1, 1).quantity).toBe(before - 2);
+    expect((await getStockRow(1, 1)).quantity).toBe(before - 2);
     expect(db.payments).toHaveLength(1);
   });
 
   it("returns 409 with shortages and leaves stock untouched", async () => {
-    getStockRow(1, 9).quantity = 0;
-    const before = getStockRow(1, 1).quantity;
+    const row9 = await getStockRow(1, 9);
+    row9.quantity = 0;
+    await row9.save();
+    const before = (await getStockRow(1, 1)).quantity;
     const res = await api().post("/api/orders").send(checkout());
     expect(res.status).toBe(409);
     expect(res.body.details[0]).toMatchObject({ productId: 9, requested: 1, available: 0 });
-    expect(getStockRow(1, 1).quantity).toBe(before);
+    expect((await getStockRow(1, 1)).quantity).toBe(before);
   });
 
   it("returns 402 for a declined payment and releases the stock", async () => {
-    const before = getStockRow(1, 1).quantity;
+    const before = (await getStockRow(1, 1)).quantity;
     const res = await api().post("/api/orders").send(checkout({ payment: { method: "card", token: "tok_fail" } }));
     expect(res.status).toBe(402);
-    expect(getStockRow(1, 1).quantity).toBe(before);
+    expect((await getStockRow(1, 1)).quantity).toBe(before);
     expect(db.orders).toHaveLength(0);
     expect(db.payments[0]).toMatchObject({ status: "FAILED", orderId: null });
   });
@@ -128,10 +130,10 @@ describe("Orders API (quick checkout)", () => {
   });
 
   it("DELETE cancels an order and restores stock", async () => {
-    const before = getStockRow(1, 1).quantity;
+    const before = (await getStockRow(1, 1)).quantity;
     await api().post("/api/orders").send(checkout());
     expect((await api().delete("/api/orders/1")).status).toBe(204);
-    expect(getStockRow(1, 1).quantity).toBe(before);
+    expect((await getStockRow(1, 1)).quantity).toBe(before);
     expect((await api().delete("/api/orders/1")).status).toBe(409);
   });
 });

@@ -2,6 +2,7 @@
 import express from "express";
 import { db, nextId } from "../data/db.js";
 import Product from "../models/product.model.js";
+import Inventory from "../models/inventory.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { badRequest, notFound, parseId } from "../utils/httpError.js";
 import { findNearestStore, isValidCoordinate } from "../utils/geo.js";
@@ -54,10 +55,22 @@ router.get("/:id", (req, res) => res.json(findStore(parseId(req.params.id))));
 
 router.post("/", asyncHandler(async (req, res) => {
   const store = { id: nextId(db.darkStores), radiusKm: 3, isOpen: true, ...validateStore(req.body) };
-  const products = await Product.find().select("id").lean();
+  const [products, lastInv] = await Promise.all([
+    Product.find().select("id").lean(),
+    Inventory.findOne().sort({ id: -1 }).select("id").lean()
+  ]);
   db.darkStores.push(store);
-  for (const product of products) {
-    db.inventory.push({ id: nextId(db.inventory), darkStoreId: store.id, productId: product.id, quantity: 0, lowStockThreshold: 5 });
+  let nextInvId = (lastInv?.id ?? 0) + 1;
+  if (products.length > 0) {
+    await Inventory.insertMany(
+      products.map((product) => ({
+        id: nextInvId++,
+        darkStoreId: store.id,
+        productId: product.id,
+        quantity: 0,
+        lowStockThreshold: 5
+      }))
+    );
   }
   res.status(201).json(store);
 }));
@@ -68,12 +81,12 @@ router.put("/:id", (req, res) => {
   res.json(store);
 });
 
-router.delete("/:id", (req, res) => {
+router.delete("/:id", asyncHandler(async (req, res) => {
   const id = parseId(req.params.id);
   findStore(id);
   db.darkStores = db.darkStores.filter((s) => s.id !== id);
-  db.inventory = db.inventory.filter((r) => r.darkStoreId !== id);
+  await Inventory.deleteMany({ darkStoreId: id });
   res.status(204).end();
-});
+}));
 
 export default router;

@@ -1,7 +1,8 @@
 // Product controller (Lab 7 §4.1): business logic, validation and responses.
 // Routes in src/routes/products.routes.js only map endpoints to these functions.
 import Product from "../models/product.model.js";
-import { db, nextId, saveDbToFile } from "../data/db.js";
+import Inventory from "../models/inventory.model.js";
+import { db } from "../data/db.js";
 import { badRequest, notFound, parseId } from "../utils/httpError.js";
 import { validateProduct } from "../utils/productValidation.js";
 
@@ -42,16 +43,19 @@ export async function createProduct(req, res, next) {
 
     const product = await Product.create(data);
     // Initialize stock in every dark store with initialQty (defaults to 0).
-    for (const store of db.darkStores) {
-      db.inventory.push({
-        id: nextId(db.inventory),
-        darkStoreId: store.id,
-        productId: product.id,
-        quantity: initialQty,
-        lowStockThreshold: 5
-      });
+    if (db.darkStores.length > 0) {
+      const lastInv = await Inventory.findOne().sort({ id: -1 }).select("id").lean();
+      let nextInvId = (lastInv?.id ?? 0) + 1;
+      await Inventory.insertMany(
+        db.darkStores.map((store) => ({
+          id: nextInvId++,
+          darkStoreId: store.id,
+          productId: product.id,
+          quantity: initialQty,
+          lowStockThreshold: 5
+        }))
+      );
     }
-    saveDbToFile();
     res.status(201).json(product);
   } catch (err) {
     next(err);
@@ -75,8 +79,7 @@ export async function deleteProduct(req, res, next) {
   try {
     const product = await findProductOr404(req.params.id);
     await product.deleteOne();
-    db.inventory = db.inventory.filter((r) => r.productId !== product.id);
-    saveDbToFile();
+    await Inventory.deleteMany({ productId: product.id });
     res.status(204).end();
   } catch (err) {
     next(err);

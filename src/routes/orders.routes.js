@@ -29,16 +29,16 @@ router.post("/", asyncHandler(async (req, res) => {
 }));
 
 // PUT /api/orders/:id — { status } moves the order along its lifecycle.
-router.put("/:id", (req, res) => {
+router.put("/:id", asyncHandler(async (req, res) => {
   const { status } = req.body ?? {};
   if (!status) throw badRequest("status is required");
-  res.json(updateOrderStatus(parseId(req.params.id), status));
-});
+  res.json(await updateOrderStatus(parseId(req.params.id), status));
+}));
 
 // DELETE /api/orders/:id — customer cancels (only before packing); stock is released.
-router.delete("/:id", (req, res) => {
-  updateOrderStatus(parseId(req.params.id), ORDER_STATUS.CANCELLED);
+router.delete("/:id", asyncHandler(async (req, res) => {
+  await updateOrderStatus(parseId(req.params.id), ORDER_STATUS.CANCELLED);
   res.status(204).end();
-});
+}));
 
 export default router;

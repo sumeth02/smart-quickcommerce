@@ -2,6 +2,7 @@
 import { api, useTestDb } from "./helpers.js";
 import { db } from "../src/data/db.js";
 import Product from "../src/models/product.model.js";
+import Inventory from "../src/models/inventory.model.js";
 import { signToken } from "../src/services/authService.js";
 
 const adminToken = signToken({ id: 1, email: "contact@josephrayar.me", role: "admin" });
@@ -84,7 +85,7 @@ describe("Products API (integration, MongoDB)", () => {
       .send({ name: "Honey", category: "Pantry", price: 4.5, imageUrl: "https://example.com/honey.png" });
     expect(res.status).toBe(201);
     expect(res.body.imageUrl).toBe("https://example.com/honey.png");
-    const rows = db.inventory.filter((r) => r.productId === res.body.id);
+    const rows = await Inventory.find({ productId: res.body.id });
     expect(rows).toHaveLength(db.darkStores.length);
     expect(rows.every((r) => r.quantity === 0)).toBe(true);
     expect(res.body).toMatchObject({ unit: "1 pc", emoji: "🛒" }); // schema defaults
@@ -95,7 +96,7 @@ describe("Products API (integration, MongoDB)", () => {
       .set("Authorization", `Bearer ${adminToken}`)
       .send({ name: "Almonds", category: "Pantry", price: 3.5, quantity: 15 });
     expect(resQty.status).toBe(201);
-    const rowsQty = db.inventory.filter((r) => r.productId === resQty.body.id);
+    const rowsQty = await Inventory.find({ productId: resQty.body.id });
     expect(rowsQty.every((r) => r.quantity === 15)).toBe(true);
   });
 
@@ -124,7 +125,7 @@ describe("Products API (integration, MongoDB)", () => {
   it("DELETE removes the product and its inventory rows", async () => {
     expect((await api().delete("/api/products/1").set("Authorization", `Bearer ${adminToken}`)).status).toBe(204);
     expect(await Product.findByNumericId(1)).toBeNull();
-    expect(db.inventory.some((r) => r.productId === 1)).toBe(false);
+    expect(await Inventory.exists({ productId: 1 })).toBeNull();
     expect((await api().delete("/api/products/1").set("Authorization", `Bearer ${adminToken}`)).status).toBe(404);
   });
 });

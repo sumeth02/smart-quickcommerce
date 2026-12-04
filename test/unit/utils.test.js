@@ -1,7 +1,10 @@
+import { vi } from "vitest";
 import { distanceKm, findNearestStore, isValidCoordinate } from "../../src/utils/geo.js";
 import { formatStatus } from "../../src/utils/status.js";
 import { calculateDeliveryFee, getDemandMultiplier } from "../../src/services/deliveryFee.js";
 import { onStockChange, reserveStock, releaseStock, getAvailableQuantity } from "../../src/services/stockService.js";
+import Inventory from "../../src/models/inventory.model.js";
+import { seedInventory } from "../../src/data/seed.js";
 import { errorHandler } from "../../src/utils/errorHandler.js";
 import { parseId } from "../../src/utils/httpError.js";
 import { resetDb } from "../../src/data/db.js";
@@ -55,18 +58,35 @@ describe("calculateDeliveryFee (baseline)", () => {
 });
 
 describe("stockService", () => {
-  beforeEach(() => resetDb());
+  let rows;
 
-  it("notifies listeners on every stock change and can unsubscribe", () => {
+  beforeEach(() => {
+    resetDb();
+    rows = seedInventory().map((r) => ({ ...r, save: vi.fn().mockResolvedValue(undefined) }));
+    vi.spyOn(Inventory, "findOne").mockImplementation(({ darkStoreId, productId }) => {
+      const match = rows.find((r) => r.darkStoreId === darkStoreId && r.productId === productId) ?? null;
+      return { select: () => ({ lean: async () => match }) };
+    });
+    vi.spyOn(Inventory, "find").mockImplementation(async ({ darkStoreId, productId }) => {
+      const ids = productId?.$in ?? [];
+      return rows.filter((r) => r.darkStoreId === darkStoreId && ids.includes(r.productId));
+    });
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("notifies listeners on every stock change and can unsubscribe", async () => {
     const seen = [];
     const off = onStockChange((row) => seen.push(row.quantity));
-    const start = getAvailableQuantity(1, 1);
-    reserveStock(1, [{ productId: 1, quantity: 1 }]);
-    releaseStock(1, [{ productId: 1, quantity: 1 }, { productId: 999, quantity: 1 }]);
+    const start = await getAvailableQuantity(1, 1);
+    await reserveStock(1, [{ productId: 1, quantity: 1 }]);
+    await releaseStock(1, [{ productId: 1, quantity: 1 }, { productId: 999, quantity: 1 }]);
     off();
-    reserveStock(1, [{ productId: 1, quantity: 1 }]);
+    await reserveStock(1, [{ productId: 1, quantity: 1 }]);
     expect(seen).toEqual([start - 1, start]);
-    expect(getAvailableQuantity(1, 999)).toBe(0);
+    expect(await getAvailableQuantity(1, 999)).toBe(0);
   });
 });
 

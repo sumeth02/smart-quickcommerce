@@ -1,11 +1,10 @@
-// Real-time stock synchronisation (SCRUM-20).
-// Checkout reserves stock atomically: either every line is available and all are
-// decremented, or nothing changes. Cancelling an order releases the stock.
+// Real-time stock synchronisation (SCRUM-20) backed by MongoDB Inventory.
+// Checkout reserves stock after verifying every line is available; cancelling an order releases it.
 
-import { db } from "../data/db.js";
+import Inventory from "../models/inventory.model.js";
 import { conflict } from "../utils/httpError.js";
 
-// Listeners notified after any stock change (Russine's low-stock alert module subscribes here).
+// Listeners notified after any stock change (low-stock alert module subscribes here).
 const listeners = new Set();
 export function onStockChange(listener) {
   listeners.add(listener);
@@ -15,34 +14,54 @@ function emit(row) {
   for (const listener of listeners) listener(row);
 }
 
-export function getStockRow(darkStoreId, productId) {
-  return db.inventory.find((r) => r.darkStoreId === darkStoreId && r.productId === productId);
+export async function getStockRow(darkStoreId, productId) {
+  return Inventory.findOne({ darkStoreId, productId });
 }
 
-export function getAvailableQuantity(darkStoreId, productId) {
-  return getStockRow(darkStoreId, productId)?.quantity ?? 0;
+export async function getAvailableQuantity(darkStoreId, productId) {
+  const row = await Inventory.findOne({ darkStoreId, productId }).select("quantity").lean();
+  return row?.quantity ?? 0;
+}
+
+export async function getStoreStockMap(darkStoreId) {
+  const rows = await Inventory.find({ darkStoreId }).select("productId quantity").lean();
+  return new Map(rows.map((r) => [r.productId, r.quantity]));
 }
 
 /** Throws 409 listing every unavailable line; otherwise decrements all lines. */
-export function reserveStock(darkStoreId, items) {
+export async function reserveStock(darkStoreId, items) {
+  const productIds = items.map((i) => i.productId);
+  const rows = await Inventory.find({ darkStoreId, productId: { $in: productIds } });
+  const byProduct = new Map(rows.map((r) => [r.productId, r]));
+
   const shortages = items
-    .map(({ productId, quantity }) => ({ productId, requested: quantity, available: getAvailableQuantity(darkStoreId, productId) }))
+    .map(({ productId, quantity }) => ({
+      productId,
+      requested: quantity,
+      available: byProduct.get(productId)?.quantity ?? 0
+    }))
     .filter((line) => line.available < line.requested);
 
   if (shortages.length > 0) throw conflict("Some items are out of stock", shortages);
 
   for (const { productId, quantity } of items) {
-    const row = getStockRow(darkStoreId, productId);
+    const row = byProduct.get(productId);
     row.quantity -= quantity;
+    await row.save();
     emit(row);
   }
 }
 
-export function releaseStock(darkStoreId, items) {
+export async function releaseStock(darkStoreId, items) {
+  const productIds = items.map((i) => i.productId);
+  const rows = await Inventory.find({ darkStoreId, productId: { $in: productIds } });
+  const byProduct = new Map(rows.map((r) => [r.productId, r]));
+
   for (const { productId, quantity } of items) {
-    const row = getStockRow(darkStoreId, productId);
+    const row = byProduct.get(productId);
     if (row) {
       row.quantity += quantity;
+      await row.save();
       emit(row);
     }
   }

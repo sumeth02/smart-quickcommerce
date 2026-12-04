@@ -3,6 +3,7 @@ import app from "../src/app.js";
 import { resetDb } from "../src/data/db.js";
 import { connectToDb, disconnectFromDb } from "../src/db/mongo.js";
 import Product from "../src/models/product.model.js";
+import Inventory from "../src/models/inventory.model.js";
 
 export const api = () => request(app);
 
@@ -22,7 +23,7 @@ export function useTestDb() {
 
   beforeEach(async () => {
     resetDb();
-    await Product.resetToSeed();
+    await Promise.all([Product.resetToSeed(), Inventory.resetToSeed()]);
   });
 
   afterAll(async () => {

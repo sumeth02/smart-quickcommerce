@@ -1,27 +1,27 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect } from "vitest";
 import { api, useTestDb } from "./helpers.js";
-import { db, resetDb } from "../src/data/db.js";
+import Inventory from "../src/models/inventory.model.js";
 
-// Products are stored in MongoDB (Lab 7): connect to the test database.
+// Products and inventory are stored in MongoDB: connect to the test database.
 useTestDb();
 
-beforeEach(() => resetDb());
+const firstRow = () => Inventory.findOne().sort({ id: 1 });
 
-const payload = (quantity = 30) => {
-  const row = db.inventory[0];
+const payload = async (quantity = 30) => {
+  const row = await firstRow();
   return { darkStoreId: row.darkStoreId, items: [{ productId: row.productId, quantity }] };
 };
 
 describe("Replenishments", () => {
   it("POST creates a REQUESTED replenishment (201)", async () => {
-    const res = await api().post("/api/replenishments").send(payload());
+    const res = await api().post("/api/replenishments").send(await payload());
     expect(res.status).toBe(201);
     expect(res.body.status).toBe("REQUESTED");
     expect(res.body).toHaveProperty("id");
   });
 
   it("POST rejects invalid data (400)", async () => {
-    const good = payload();
+    const good = await payload();
     expect((await api().post("/api/replenishments").send({ ...good, darkStoreId: 9999 })).status).toBe(400);
     expect((await api().post("/api/replenishments").send({ ...good, items: [] })).status).toBe(400);
     expect((await api().post("/api/replenishments").send({ ...good, items: [null] })).status).toBe(400);
@@ -32,7 +32,7 @@ describe("Replenishments", () => {
   });
 
   it("GET lists and reads replenishments", async () => {
-    const created = await api().post("/api/replenishments").send(payload());
+    const created = await api().post("/api/replenishments").send(await payload());
     const list = await api().get("/api/replenishments");
     expect(list.status).toBe(200);
     expect(Array.isArray(list.body)).toBe(true);
@@ -42,7 +42,7 @@ describe("Replenishments", () => {
   });
 
   it("enforces the REQUESTED -> SHIPPED -> RECEIVED order (409 otherwise)", async () => {
-    const created = await api().post("/api/replenishments").send(payload());
+    const created = await api().post("/api/replenishments").send(await payload());
     const id = created.body.id;
     expect((await api().put(`/api/replenishments/${id}/receive`)).status).toBe(409);
     const shipped = await api().put(`/api/replenishments/${id}/ship`);
@@ -53,12 +53,12 @@ describe("Replenishments", () => {
   });
 
   it("receiving adds stock and resolves the low-stock alert", async () => {
-    const row = db.inventory[0];
+    const row = await firstRow();
     await api().put(`/api/inventory/${row.id}`).send({ quantity: 0 });
     const open = await api().get("/api/inventory/alerts?status=OPEN");
     expect(open.body.some((a) => a.inventoryId === row.id)).toBe(true);
 
-    const created = await api().post("/api/replenishments").send(payload(row.lowStockThreshold + 20));
+    const created = await api().post("/api/replenishments").send(await payload(row.lowStockThreshold + 20));
     const id = created.body.id;
     await api().put(`/api/replenishments/${id}/ship`);
     const received = await api().put(`/api/replenishments/${id}/receive`);
@@ -72,7 +72,7 @@ describe("Replenishments", () => {
   });
 
   it("receiving creates the inventory row if it does not exist", async () => {
-    const row = db.inventory[0];
+    const row = await firstRow();
     await api().delete(`/api/inventory/${row.id}`);
     const created = await api().post("/api/replenishments").send({
       darkStoreId: row.darkStoreId,
@@ -87,7 +87,7 @@ describe("Replenishments", () => {
   });
 
   it("DELETE works only while REQUESTED", async () => {
-    const created = await api().post("/api/replenishments").send(payload());
+    const created = await api().post("/api/replenishments").send(await payload());
     expect((await api().delete(`/api/replenishments/${created.body.id}`)).status).toBe(204);
     expect((await api().delete(`/api/replenishments/${created.body.id}`)).status).toBe(404);
   });

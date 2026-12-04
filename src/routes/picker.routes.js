@@ -1,6 +1,7 @@
 // Picker app: queue, claim, scan and pack orders (SCRUM-41).
 import express from "express";
 import { db, nextId } from "../data/db.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
 import { badRequest, conflict, notFound, parseId } from "../utils/httpError.js";
 import { ORDER_STATUS, getOrder, updateOrderStatus } from "../services/orderService.js";
 
@@ -29,7 +30,7 @@ router.get("/queue", (req, res) => {
   res.json(queue);
 });
 
-router.post("/orders/:id/claim", (req, res) => {
+router.post("/orders/:id/claim", asyncHandler(async (req, res) => {
   const order = getOrder(parseId(req.params.id));
   const { pickerId } = req.body ?? {};
   if (!Number.isInteger(pickerId)) throw badRequest("pickerId is required");
@@ -38,7 +39,7 @@ router.post("/orders/:id/claim", (req, res) => {
   if (!picker.active) throw badRequest("Picker is not active");
   if (picker.darkStoreId !== order.darkStoreId) throw badRequest("Picker works in another dark store");
   if (findTask(order.id)) throw conflict("Order already claimed");
-  updateOrderStatus(order.id, ORDER_STATUS.PICKING);
+  await updateOrderStatus(order.id, ORDER_STATUS.PICKING);
   const task = {
     id: nextId(db.pickTasks),
     orderId: order.id,
@@ -49,7 +50,7 @@ router.post("/orders/:id/claim", (req, res) => {
   };
   db.pickTasks.push(task);
   res.status(201).json(task);
-});
+}));
 
 router.post("/orders/:id/scan", (req, res) => {
   const order = getOrder(parseId(req.params.id));
@@ -64,19 +65,19 @@ router.post("/orders/:id/scan", (req, res) => {
   res.json(progress(order, task));
 });
 
-router.post("/orders/:id/pack", (req, res) => {
+router.post("/orders/:id/pack", asyncHandler(async (req, res) => {
   const order = getOrder(parseId(req.params.id));
   const task = findTask(order.id);
   if (!task || task.status !== "PICKING") throw conflict("Order is not being picked");
   if (!progress(order, task).complete) throw conflict("Every item must be scanned before packing");
-  updateOrderStatus(order.id, ORDER_STATUS.PACKED);
+  await updateOrderStatus(order.id, ORDER_STATUS.PACKED);
   const now = new Date();
   task.status = "PACKED";
   task.packedAt = now.toISOString();
   task.pickDurationSeconds = Math.round((now - new Date(task.startedAt)) / 1000);
   task.withinTarget = task.pickDurationSeconds <= TARGET_SECONDS;
   res.json(task);
-});
+}));
 
 router.get("/tasks", (req, res) => {
   const { pickerId } = req.query;

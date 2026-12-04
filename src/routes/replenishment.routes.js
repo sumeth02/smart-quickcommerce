@@ -4,6 +4,7 @@ import { db, nextId } from "../data/db.js";
 import { badRequest, conflict, notFound, parseId } from "../utils/httpError.js";
 import { checkLowStock } from "../services/alertService.js";
 import Product from "../models/product.model.js";
+import Inventory from "../models/inventory.model.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 
 const router = express.Router();
@@ -51,31 +52,28 @@ router.put("/:id/ship", (req, res) => {
   res.json(replenishment);
 });
 
-router.put("/:id/receive", (req, res) => {
+router.put("/:id/receive", asyncHandler(async (req, res) => {
   const replenishment = findReplenishment(parseId(req.params.id));
   if (replenishment.status !== "SHIPPED") throw conflict("Only a SHIPPED replenishment can be received");
   for (const { productId, quantity } of replenishment.items) {
-    let row = db.inventory.find(
-      (r) => r.darkStoreId === replenishment.darkStoreId && r.productId === productId
-    );
+    let row = await Inventory.findByStoreAndProduct(replenishment.darkStoreId, productId);
     if (row) {
       row.quantity += quantity;
+      await row.save();
     } else {
-      row = {
-        id: nextId(db.inventory),
+      row = await Inventory.create({
         darkStoreId: replenishment.darkStoreId,
         productId,
         quantity,
         lowStockThreshold: 5
-      };
-      db.inventory.push(row);
+      });
     }
     checkLowStock(row);
   }
   replenishment.status = "RECEIVED";
   replenishment.receivedAt = new Date().toISOString();
   res.json(replenishment);
-});
+}));
 
 router.delete("/:id", (req, res) => {
   const replenishment = findReplenishment(parseId(req.params.id));

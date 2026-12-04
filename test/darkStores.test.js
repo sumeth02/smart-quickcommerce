@@ -1,5 +1,6 @@
 import { api, useTestDb, NEAR_BASTILLE, FAR_AWAY } from "./helpers.js";
 import { db } from "../src/data/db.js";
+import Inventory from "../src/models/inventory.model.js";
 
 useTestDb();
 
@@ -37,7 +38,7 @@ describe("Dark stores API", () => {
     const res = await api().post("/api/darkstores").send({ name: "Dark Store - Nation", address: "Place de la Nation", lat: 48.848, lng: 2.3959 });
     expect(res.status).toBe(201);
     expect(res.body.radiusKm).toBe(3);
-    expect(db.inventory.filter((r) => r.darkStoreId === res.body.id)).toHaveLength(20);
+    expect(await Inventory.countDocuments({ darkStoreId: res.body.id })).toBe(20);
   });
 
   it("POST validates fields", async () => {
@@ -55,7 +56,7 @@ describe("Dark stores API", () => {
 
   it("DELETE removes a store and its inventory", async () => {
     expect((await api().delete("/api/darkstores/3")).status).toBe(204);
-    expect(db.inventory.some((r) => r.darkStoreId === 3)).toBe(false);
+    expect(await Inventory.exists({ darkStoreId: 3 })).toBeNull();
     expect((await api().delete("/api/darkstores/3")).status).toBe(404);
   });
 });

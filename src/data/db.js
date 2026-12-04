@@ -1,6 +1,6 @@
 // In-memory database shared by every module.
-// Products moved to MongoDB Atlas in Lab 7 (src/models/product.model.js);
-// dark stores, inventory, orders and payments are still kept here for now.
+// Products (Lab 7) and inventory live in MongoDB Atlas (src/models/);
+// dark stores, orders and payments are still kept here for now.
 // Each collection is a plain array; resetDb() restores the seed (used by tests).
 // Team modules (auth, inventory alerts, picker, riders, deliveries, fees) add
 // their own collections here.
@@ -8,7 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { seedDarkStores, seedInventory, seedCustomers } from "./seed.js";
+import { seedDarkStores, seedCustomers } from "./seed.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -34,7 +34,6 @@ export const feeConfig = { ...defaultFeeConfig };
 
 export const db = {
   darkStores: [],
-  inventory: [],
   orders: [],
   payments: [],
   customers: [],
@@ -66,7 +65,6 @@ export function resetDb() {
     }))
   );
   db.deliveries = [];
-  db.inventory = seedInventory();
   db.orders = [];
   db.payments = [];
   db.customers = seedCustomers();
@@ -79,8 +77,7 @@ export function saveDbToFile() {
   if (isVitest()) return;
   try {
     const payload = {
-      customers: db.customers,
-      inventory: db.inventory
+      customers: db.customers
     };
     fs.writeFileSync(DATA_FILE, JSON.stringify(payload, null, 2), "utf8");
   } catch (err) {
@@ -96,9 +93,6 @@ export function loadDbFromFile() {
       const data = JSON.parse(content);
       if (Array.isArray(data.customers) && data.customers.length > 0) {
         db.customers = data.customers;
-      }
-      if (Array.isArray(data.inventory) && data.inventory.length > 0) {
-        db.inventory = data.inventory;
       }
     }
   } catch (err) {
