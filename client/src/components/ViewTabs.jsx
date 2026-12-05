@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { getCurrentCustomer } from "../api.js";
 
 export default function ViewTabs({ view, onChange, user, onLogout }) {
@@ -19,6 +20,7 @@ export default function ViewTabs({ view, onChange, user, onLogout }) {
       >
         🏬 Store Manager
       </button>
+      <Link to="/pickers" className="chip">👥 Pickers</Link>
 
       <button
         className={view === "delivery" || view === "login-delivery" ? "chip active" : "chip"}
