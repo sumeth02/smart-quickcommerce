@@ -2,40 +2,52 @@ import { useCallback, useEffect, useState } from "react";
 import { api, getCurrentCustomer } from "../api.js";
 import "./DeliveryPage.css";
 
+const ACCEPTABLE_STATUSES = new Set(["PLACED", "PICKING", "PACKED"]);
+
 export default function DeliveryPage() {
   const currentUser = getCurrentCustomer();
   const [riders, setRiders] = useState([]);
   const [selectedRiderId, setSelectedRiderId] = useState("");
-  const [packedOrders, setPackedOrders] = useState([]);
+  const [incomingOrders, setIncomingOrders] = useState([]);
   const [deliveries, setDeliveries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const loadAll = useCallback(async () => {
+  const loadAll = useCallback(async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError("");
-      const [riderList, packedList, deliveryList] = await Promise.all([
+      const [riderList, orderList, deliveryList] = await Promise.all([
         api.riders(),
-        api.ordersByStatus("PACKED"),
+        api.allOrders(),
         api.deliveries()
       ]);
+      const claimedOrderIds = new Set(
+        deliveryList.filter((d) => d.status !== "CANCELLED").map((d) => d.orderId)
+      );
+      const waiting = orderList.filter(
+        (o) => ACCEPTABLE_STATUSES.has(o.status) && !claimedOrderIds.has(o.id)
+      );
+
       setRiders(riderList);
-      setPackedOrders(packedList);
+      setIncomingOrders(waiting);
       setDeliveries(deliveryList);
       if (riderList.length > 0 && !selectedRiderId) {
-        setSelectedRiderId(String(riderList[0].id));
+        const available = riderList.find((r) => r.status === "AVAILABLE") || riderList[0];
+        setSelectedRiderId(String(available.id));
       }
     } catch (err) {
       setError(err.message || "Failed to load delivery queue");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [selectedRiderId]);
 
   useEffect(() => {
     loadAll();
+    const timer = setInterval(() => loadAll({ silent: true }), 10000);
+    return () => clearInterval(timer);
   }, [loadAll]);
 
   const handleAcceptOrder = async (orderId) => {
@@ -46,10 +58,10 @@ export default function DeliveryPage() {
         orderId,
         riderId: selectedRiderId ? Number(selectedRiderId) : undefined
       });
-      setSuccess(`Assigned order #${orderId} for delivery.`);
-      await loadAll();
+      setSuccess(`Accepted order #${orderId} for delivery.`);
+      await loadAll({ silent: true });
     } catch (err) {
-      setError(err.message || "Could not claim delivery");
+      setError(err.message || "Could not accept delivery");
     }
   };
 
@@ -59,7 +71,7 @@ export default function DeliveryPage() {
     try {
       await api.updateDeliveryStatus(deliveryId, nextStatus);
       setSuccess(`Delivery #${deliveryId} updated to ${nextStatus}.`);
-      await loadAll();
+      await loadAll({ silent: true });
     } catch (err) {
       setError(err.message || "Could not update delivery status");
     }
@@ -70,7 +82,7 @@ export default function DeliveryPage() {
     setError("");
     try {
       await api.updateRiderStatus(Number(selectedRiderId), status);
-      await loadAll();
+      await loadAll({ silent: true });
     } catch (err) {
       setError(err.message || "Failed to update rider status");
     }
@@ -86,6 +98,9 @@ export default function DeliveryPage() {
           <p>Signed in as <strong>{currentUser?.name}</strong> ({currentUser?.role})</p>
         </div>
         <div className="rider-controls">
+          <button type="button" className="chip" onClick={() => loadAll()}>
+            🔄 Refresh
+          </button>
           <label>
             <span>Rider Profile</span>
             <select value={selectedRiderId} onChange={(e) => setSelectedRiderId(e.target.value)}>
@@ -117,22 +132,30 @@ export default function DeliveryPage() {
       {success && <div className="delivery-msg success">{success}</div>}
 
       <section className="delivery-section">
-        <h2>Ready for Pickup (Packed Orders: {packedOrders.length})</h2>
+        <h2>Placed &amp; Ready Orders ({incomingOrders.length})</h2>
         {loading ? (
-          <p>Loading packed orders…</p>
-        ) : packedOrders.length === 0 ? (
-          <p className="delivery-empty">No packed orders waiting for pickup right now.</p>
+          <p>Loading orders…</p>
+        ) : incomingOrders.length === 0 ? (
+          <p className="delivery-empty">No placed or packed orders waiting for pickup right now.</p>
         ) : (
           <div className="delivery-cards">
-            {packedOrders.map((order) => (
+            {incomingOrders.map((order) => (
               <div key={order.id} className="delivery-card">
                 <div>
-                  <strong>Order #{order.id}</strong>
-                  <p>{order.items?.length || 0} item(s) · €{Number(order.total || 0).toFixed(2)}</p>
-                  <small>Store #{order.darkStoreId}</small>
+                  <strong>
+                    Order #{order.id} · <span className="delivery-status">{order.status}</span>
+                  </strong>
+                  <p>
+                    {order.items?.map((i) => `${i.quantity}× ${i.name}`).join(", ") || "Items"} ·{" "}
+                    <strong>€{Number(order.total || 0).toFixed(2)}</strong>
+                  </p>
+                  <small>
+                    Store #{order.darkStoreId}
+                    {order.address ? ` · ${order.address.label || JSON.stringify(order.address)}` : ""}
+                  </small>
                 </div>
                 <button type="button" className="delivery-btn" onClick={() => handleAcceptOrder(order.id)}>
-                  Pick Up &amp; Deliver
+                  Accept &amp; Deliver
                 </button>
               </div>
             ))}
@@ -159,7 +182,7 @@ export default function DeliveryPage() {
                       Mark Picked Up
                     </button>
                   )}
-                  {d.status === "PICKED_UP" && (
+                  {(d.status === "ASSIGNED" || d.status === "PICKED_UP") && (
                     <button type="button" className="delivery-btn" onClick={() => handleAdvanceStatus(d.id, "IN_TRANSIT")}>
                       Out in Transit
                     </button>

@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, getCurrentCustomer, getCustomerId, logout } from "./api.js";
 import Header from "./components/Header.jsx";
 import ProductGrid from "./components/ProductGrid.jsx";
 import CartPanel from "./components/CartPanel.jsx";
 import OrderTracking from "./components/OrderTracking.jsx";
 import LocationMapModal from "./components/LocationMapModal.jsx";
-import ViewTabs from "./components/ViewTabs.jsx";
-import PickerPage from "./pages/PickerPage.jsx";
+import ForcePasswordModal from "./components/ForcePasswordModal.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import DeliveryPage from "./pages/DeliveryPage.jsx";
+import ManagerPage from "./pages/ManagerPage.jsx";
 import RoleLoginPage from "./pages/RoleLoginPage.jsx";
 import Footer from "./components/Footer.jsx";
 import useRoute from "./hooks/useRoute.js";
@@ -31,8 +31,48 @@ function getInitialLocation() {
   return LOCATIONS[1];
 }
 
+const ROLE_LABELS = {
+  delivery: "🚚 Delivery Partner",
+  manager: "🏬 Store Manager",
+  admin: "⚙️ Store Admin"
+};
+
+function RoleHeader({ onGoHome, roleBadge, user, onLogout }) {
+  const handleBrandClick = (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    e.preventDefault();
+    onGoHome();
+  };
+
+  return (
+    <header className="role-header">
+      <a href="/" className="brand" onClick={handleBrandClick} aria-label="QuickBasket Home">
+        <span className="logo">QB</span>
+        <div>
+          <strong>QuickBasket</strong>
+          <small>{roleBadge || "10-minute grocery delivery"}</small>
+        </div>
+      </a>
+
+      <div className="role-header-right">
+        {user ? (
+          <>
+            <span className="role-pill">{ROLE_LABELS[user.role] || user.role}</span>
+            <button type="button" className="ghost" onClick={onLogout}>
+              👤 {user.name} · Log out
+            </button>
+          </>
+        ) : (
+          <button type="button" className="ghost" onClick={onGoHome}>
+            ← Back to Shop
+          </button>
+        )}
+      </div>
+    </header>
+  );
+}
+
 export default function App() {
-  const customerId = useMemo(getCustomerId, []);
   const [location, setLocationState] = useState(getInitialLocation);
   const [mapOpen, setMapOpen] = useState(false);
 
@@ -53,9 +93,26 @@ export default function App() {
   const { view, category, cartOpen, trackingId } = route;
   const [currentUser, setCurrentUser] = useState(getCurrentCustomer);
 
+  // Recompute customerId whenever user logs in or logs out.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const customerId = useMemo(getCustomerId, [currentUser?.id]);
+  const role = currentUser?.role;
+
   const setView = (nextView, options = {}) => navigate(nextView, options);
   const setShopState = (patch) => navigate("shop", { category, cartOpen, trackingId, ...patch });
+
+  const getRoleHomeView = useCallback((userRole) => {
+    if (userRole === "delivery") return "delivery";
+    if (userRole === "manager") return "manager";
+    if (userRole === "admin") return "admin";
+    return "shop";
+  }, []);
+
   const handleGoHome = () => {
+    if (role === "delivery" || role === "manager" || role === "admin") {
+      navigate(getRoleHomeView(role));
+      return;
+    }
     setSearch("");
     navigate("shop", { category: "All", cartOpen: false, trackingId: null });
   };
@@ -68,10 +125,11 @@ export default function App() {
   const handleLogout = () => {
     logout();
     setCurrentUser(null);
-    navigate("shop");
+    setCart({});
+    navigate("shop", { category: "All", cartOpen: false, trackingId: null });
   };
 
-  const loadCatalog = () => {
+  const loadCatalog = useCallback(() => {
     setCatalogError("");
     api
       .catalog(location)
@@ -80,15 +138,102 @@ export default function App() {
         setCatalog(null);
         setCatalogError(err.message);
       });
-  };
+  }, [location]);
 
-  useEffect(loadCatalog, [location]);
+  // Keep signed-in staff strictly on their own workspace route.
   useEffect(() => {
-    if (view === "shop") loadCatalog();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view]);
-  useEffect(() => setCart({}), [catalog?.store?.id]); // a cart belongs to one dark store
+    if (role === "delivery" || role === "manager" || role === "admin") {
+      const homeView = getRoleHomeView(role);
+      if (view !== homeView) navigate(homeView, { replace: true });
+    }
+  }, [role, view, navigate, getRoleHomeView]);
 
+  useEffect(() => {
+    if ((!role || role === "customer") && view === "shop") {
+      loadCatalog();
+    }
+  }, [role, view, loadCatalog]);
+
+  useEffect(() => setCart({}), [catalog?.store?.id]);
+
+  const forcePwModal = currentUser?.mustChangePassword ? (
+    <ForcePasswordModal
+      user={currentUser}
+      onPasswordUpdated={(updated) => setCurrentUser(updated)}
+      onLogout={handleLogout}
+    />
+  ) : null;
+
+  // Strict Role Isolation: Delivery Partner sees ONLY Delivery workspace.
+  if (role === "delivery") {
+    return (
+      <div className="app">
+        <RoleHeader onGoHome={handleGoHome} roleBadge="Delivery Partner Portal" user={currentUser} onLogout={handleLogout} />
+        <DeliveryPage />
+        <Footer />
+        {forcePwModal}
+      </div>
+    );
+  }
+
+  // Strict Role Isolation: Store Manager sees ONLY Store Manager workspace (Picking + Add/Manage Products).
+  if (role === "manager") {
+    return (
+      <div className="app">
+        <RoleHeader onGoHome={handleGoHome} roleBadge="Store Manager Portal" user={currentUser} onLogout={handleLogout} />
+        <ManagerPage onProductsChanged={loadCatalog} />
+        <Footer />
+        {forcePwModal}
+      </div>
+    );
+  }
+
+  // Strict Role Isolation: Admin sees ONLY Admin Panel (Accounts, Password Policy, Products & Inventory).
+  if (role === "admin") {
+    return (
+      <div className="app">
+        <RoleHeader onGoHome={handleGoHome} roleBadge="Admin Console" user={currentUser} onLogout={handleLogout} />
+        <AdminPage onProductsChanged={loadCatalog} />
+        <Footer />
+        {forcePwModal}
+      </div>
+    );
+  }
+
+  // Login pages (accessible when not logged in as staff; never exposes "Admin Login").
+  if (
+    view === "login-user" ||
+    view === "register-user" ||
+    view === "login-delivery" ||
+    view === "login-manager" ||
+    view === "delivery" ||
+    view === "manager" ||
+    view === "admin"
+  ) {
+    const portal =
+      view === "login-delivery" || view === "delivery"
+        ? "delivery"
+        : view === "login-manager" || view === "manager"
+          ? "manager"
+          : "user";
+    const mode = view === "register-user" ? "register" : "login";
+
+    return (
+      <div className="app">
+        <RoleHeader onGoHome={handleGoHome} roleBadge="Account Sign In" user={currentUser} onLogout={handleLogout} />
+        <RoleLoginPage
+          portal={portal}
+          mode={mode}
+          onPortalChange={setView}
+          onLoginSuccess={handleRoleLoginSuccess}
+        />
+        <Footer />
+        {forcePwModal}
+      </div>
+    );
+  }
+
+  // Guest & Customer Shop View: ONLY product showcase, cart, and customer orders (no staff/admin tabs).
   const products = catalog?.products ?? [];
   const visible = products.filter(
     (p) =>
@@ -115,93 +260,9 @@ export default function App() {
   const onOrderPlaced = (order) => {
     setCart({});
     setShopState({ cartOpen: false, trackingId: order.id });
-    loadCatalog(); // stock changed
+    loadCatalog();
   };
 
-  if (view === "login-user" || view === "register-user" || view === "login-delivery" || view === "login-manager") {
-    const portal = view === "register-user" ? "user" : view.replace("login-", "");
-    const mode = view === "register-user" ? "register" : "login";
-    return (
-      <div className="app">
-        <ViewTabs view={view} onChange={setView} user={currentUser} onLogout={handleLogout} />
-        <RoleLoginPage
-          portal={portal}
-          mode={mode}
-          onPortalChange={setView}
-          onLoginSuccess={handleRoleLoginSuccess}
-        />
-        <Footer />
-      </div>
-    );
-  }
-
-  if (view === "manager" || view === "picker") {
-    const canManage = currentUser?.role === "manager" || currentUser?.role === "admin";
-    return (
-      <div className="app">
-        <ViewTabs view={canManage ? "manager" : "login-manager"} onChange={setView} user={currentUser} onLogout={handleLogout} />
-        {canManage ? (
-          <PickerPage />
-        ) : (
-          <RoleLoginPage portal="manager" onPortalChange={setView} onLoginSuccess={handleRoleLoginSuccess} />
-        )}
-        <Footer />
-      </div>
-    );
-  }
-
-  if (view === "delivery") {
-    const canDeliver = currentUser?.role === "delivery" || currentUser?.role === "admin";
-    return (
-      <div className="app">
-        <ViewTabs view={canDeliver ? "delivery" : "login-delivery"} onChange={setView} user={currentUser} onLogout={handleLogout} />
-        {canDeliver ? (
-          <DeliveryPage />
-        ) : (
-          <RoleLoginPage portal="delivery" onPortalChange={setView} onLoginSuccess={handleRoleLoginSuccess} />
-        )}
-        <Footer />
-      </div>
-    );
-  }
-
-  if (view === "admin") {
-    const isAdmin = currentUser?.role === "admin";
-    return (
-      <div className="app">
-        <Header
-          location={location}
-          locations={LOCATIONS}
-          onLocationChange={setLocation}
-          store={catalog?.store}
-          search={search}
-          onSearch={setSearch}
-          cartCount={cartCount}
-          cartTotal={cartTotal}
-          onOpenCart={() => setShopState({ cartOpen: true, trackingId: null })}
-          onOpenOrders={() => setShopState({ trackingId: "list", cartOpen: false })}
-          onGoHome={handleGoHome}
-          onOpenMap={() => setMapOpen(true)}
-        />
-        <ViewTabs view={view} onChange={setView} user={currentUser} onLogout={handleLogout} />
-        {isAdmin ? (
-          <AdminPage onProductsChanged={loadCatalog} />
-        ) : (
-          <RoleLoginPage portal="user" onPortalChange={setView} onLoginSuccess={handleRoleLoginSuccess} />
-        )}
-        {mapOpen && (
-          <LocationMapModal
-            initialLocation={location}
-            presets={LOCATIONS}
-            onSelectLocation={setLocation}
-            onClose={() => setMapOpen(false)}
-          />
-        )}
-        <Footer />
-      </div>
-    );
-  }
-  
   return (
     <div className="app">
       <Header
@@ -213,12 +274,15 @@ export default function App() {
         onSearch={setSearch}
         cartCount={cartCount}
         cartTotal={cartTotal}
+        user={currentUser}
         onOpenCart={() => setShopState({ cartOpen: true, trackingId: null })}
         onOpenOrders={() => setShopState({ trackingId: "list", cartOpen: false })}
+        onOpenLogin={() => setView("login-user")}
+        onLogout={handleLogout}
         onGoHome={handleGoHome}
         onOpenMap={() => setMapOpen(true)}
       />
-      <ViewTabs view={view} onChange={setView} user={currentUser} onLogout={handleLogout} />
+
       <main className="main">
         {catalogError ? (
           <div className="empty-state">
@@ -241,7 +305,7 @@ export default function App() {
             <section className="hero">
               <div>
                 <p className="hero-kicker">⚡ QuickCommerce by QuickBasket</p>
-                <h1>Groceries & essentials in <span>10 minutes</span></h1>
+                <h1>Groceries &amp; essentials in <span>10 minutes</span></h1>
                 <p className="hero-sub">From {catalog.store.name} · Direct to your doorstep</p>
               </div>
               <div className="hero-badges-group">
@@ -250,7 +314,6 @@ export default function App() {
               </div>
             </section>
 
-            {/* Zepto-style Category / Deals Quick Highlights */}
             <div className="zepto-perks-bar">
               <div className="perk-item">
                 <span className="perk-icon">⏱️</span>
@@ -262,14 +325,14 @@ export default function App() {
               <div className="perk-item">
                 <span className="perk-icon">🏷️</span>
                 <div>
-                  <strong>Best Prices & Offers</strong>
+                  <strong>Best Prices &amp; Offers</strong>
                   <small>Pocket-friendly deals</small>
                 </div>
               </div>
               <div className="perk-item">
                 <span className="perk-icon">🥬</span>
                 <div>
-                  <strong>Fresh & Handpicked</strong>
+                  <strong>Fresh &amp; Handpicked</strong>
                   <small>Direct from dark stores</small>
                 </div>
               </div>
@@ -330,6 +393,7 @@ export default function App() {
         />
       )}
       <Footer />
+      {forcePwModal}
     </div>
   );
 }

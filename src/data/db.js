@@ -111,5 +111,29 @@ export function nextId(collection) {
   return collection.reduce((max, item) => Math.max(max, item.id), 0) + 1;
 }
 
+/** Ensures every productId has an in-stock inventory row across all dark stores. */
+export function ensureInventoryForProducts(productIds) {
+  const existing = new Set(db.inventory.map((r) => `${r.darkStoreId}:${r.productId}`));
+  let nextInvId = nextId(db.inventory);
+  let added = 0;
+
+  for (const store of db.darkStores) {
+    for (const productId of productIds) {
+      const key = `${store.id}:${productId}`;
+      if (existing.has(key)) continue;
+      existing.add(key);
+      db.inventory.push({
+        id: nextInvId++,
+        darkStoreId: store.id,
+        productId,
+        quantity: ((productId * 7 + store.id * 13) % 30) + 10,
+        lowStockThreshold: 5
+      });
+      added++;
+    }
+  }
+  return added;
+}
+
 resetDb();
 loadDbFromFile();

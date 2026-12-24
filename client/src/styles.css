@@ -493,7 +493,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   .header { grid-template-columns: 1fr auto; padding: 10px 16px; }
   .search { grid-column: 1 / -1; order: 3; }
   .location-group { order: 2; }
-  .header-actions .ghost { display: none; }
+  .header-actions { grid-column: 1 / -1; order: 4; flex-wrap: wrap; justify-content: flex-end; }
+  .role-header { padding: 10px 16px; flex-wrap: wrap; }
   .view-tabs { padding: 0 16px; }
   .main { padding: 16px; }
   .hero { flex-direction: column; align-items: start; padding: 22px; }
@@ -519,6 +520,35 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .site-footer { margin-top: auto; border-top: 1px solid var(--line); background: rgba(255, 255, 255, 0.85); padding: 16px 24px; color: var(--muted); font-size: 0.82rem; }
 .site-footer-inner { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
 .site-footer-version { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; color: var(--brand); background: #eff6ff; border: 1px solid #dbeafe; padding: 4px 11px; border-radius: 999px; }
+
+/* Staff / Role-isolated Top Bar */
+.role-header {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 24px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.role-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.role-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: var(--brand-dark);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
 
 /* Location Picker + Interactive Map */
 .location-group {

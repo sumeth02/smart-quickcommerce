@@ -1,25 +1,21 @@
 import { useState } from "react";
-import AuthModal from "./AuthModal.jsx";
 import { getCurrentCustomer, logout } from "../api.js";
 
 export default function Header({
   location, locations, onLocationChange, store, search, onSearch,
-  cartCount, cartTotal, onOpenCart, onOpenOrders, onGoHome, onOpenMap
+  cartCount, cartTotal, onOpenCart, onOpenOrders, onGoHome, onOpenLogin, onLogout, user, onOpenMap
 }) {
-  const [user, setUser] = useState(getCurrentCustomer);
-  const [showAuth, setShowAuth] = useState(false);
+  const activeUser = user !== undefined ? user : getCurrentCustomer();
   const [locating, setLocating] = useState(false);
   const [geoError, setGeoError] = useState("");
 
-  const handleLogout = () => {
+  const handleLogoutClick = () => {
+    if (onLogout) {
+      onLogout();
+      return;
+    }
     logout();
-    setUser(null);
-    window.location.reload(); // switch back to the guest cart and orders
-  };
-
-  const handleLogin = (customer) => {
-    setUser(customer);
-    window.location.reload(); // load this customer's orders
+    window.location.reload();
   };
 
   const useMyLocation = () => {
@@ -113,18 +109,16 @@ export default function Header({
       />
 
       <div className="header-actions">
-        {user ? (
-          <button className="ghost" onClick={handleLogout} title="Log out">👤 {user.name} · Log out</button>
+        {activeUser ? (
+          <button className="ghost" onClick={handleLogoutClick} title="Log out">👤 {activeUser.name} · Log out</button>
         ) : (
-          <button className="ghost" onClick={() => setShowAuth(true)}>Log in</button>
+          <button className="ghost" onClick={() => onOpenLogin?.()}>Log in</button>
         )}
         <button className="ghost" onClick={onOpenOrders}>My orders</button>
         <button className="cart-btn" onClick={onOpenCart}>
           🛒 {cartCount > 0 ? `${cartCount} · €${cartTotal.toFixed(2)}` : "Cart"}
         </button>
       </div>
-
-      {showAuth && <AuthModal onClose={() => setShowAuth(false)} onLoginSuccess={handleLogin} />}
     </header>
   );
 }

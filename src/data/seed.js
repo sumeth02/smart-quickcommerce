@@ -1,5 +1,6 @@
-// Seed data for the in-memory store.
+// Seed data for the in-memory store and MongoDB catalog.
 // Dark stores serve a 3 km radius (SRS §2.4). Coordinates are around Paris.
+import fs from "node:fs";
 
 export const seedDarkStores = () => [
   { id: 1, name: "Dark Store - La Défense", address: "Parvis de La Défense, Puteaux", lat: 48.8918, lng: 2.2389, radiusKm: 3, isOpen: true },
@@ -56,3 +57,7 @@ export const seedInventory = () => {
   }
   return rows;
 };
+
+/** Extended real French grocery catalog (~100 Lidl & Monoprix items per category). */
+export const seedExtendedCatalog = () =>
+  JSON.parse(fs.readFileSync(new URL("./catalog-extended.json", import.meta.url), "utf8"));

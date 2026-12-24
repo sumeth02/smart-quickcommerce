@@ -98,6 +98,7 @@ export function sanitizeCustomer(customer) {
     email: customer.email,
     role: customer.role || "customer",
     isOwner: isOwnerUser(customer),
+    mustChangePassword: Boolean(customer.mustChangePassword),
     phone: customer.phone ?? null,
     address: customer.address ?? null,
     createdAt: customer.createdAt

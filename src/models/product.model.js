@@ -3,7 +3,7 @@
 // We keep a numeric `id` (1, 2, 3 …) next to Mongo's `_id` because the in-memory
 // inventory, the orders and the React client all reference products by that number.
 import mongoose from "mongoose";
-import { seedProducts } from "../data/seed.js";
+import { seedExtendedCatalog, seedProducts } from "../data/seed.js";
 
 const escapeRegex = (text) => String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -69,23 +69,43 @@ productSchema.statics.resetToSeed = async function resetToSeed() {
   await this.insertMany(seedProducts());
 };
 
-/** Loads the seed products when empty, and backfills missing imageUrl on existing seed products. */
-productSchema.statics.seedIfEmpty = async function seedIfEmpty() {
+/** Loads seed products and appends missing extended catalog items (skipped in unit/integration tests). */
+productSchema.statics.seedIfEmpty = async function seedIfEmpty({
+  includeExtended = !(
+    process.env.NODE_ENV === "test" ||
+    process.env.VITEST === "true" ||
+    Boolean(process.env.VITEST_WORKER_ID)
+  )
+} = {}) {
   const seeds = seedProducts();
   if ((await this.estimatedDocumentCount()) === 0) {
     await this.insertMany(seeds);
-    return;
+  } else {
+    await this.bulkWrite(
+      seeds
+        .filter((p) => p.imageUrl)
+        .map((p) => ({
+          updateOne: {
+            filter: { id: p.id, $or: [{ imageUrl: { $exists: false } }, { imageUrl: "" }] },
+            update: { $set: { imageUrl: p.imageUrl } }
+          }
+        }))
+    );
   }
-  await this.bulkWrite(
-    seeds
-      .filter((p) => p.imageUrl)
-      .map((p) => ({
-        updateOne: {
-          filter: { id: p.id, $or: [{ imageUrl: { $exists: false } }, { imageUrl: "" }] },
-          update: { $set: { imageUrl: p.imageUrl } }
-        }
-      }))
-  );
+
+  if (!includeExtended) return;
+
+  const existingDocs = await this.find().select("id name").lean();
+  const existingNames = new Set(existingDocs.map((p) => p.name.trim().toLowerCase()));
+  let nextNumericId = existingDocs.reduce((max, p) => Math.max(max, Number(p.id) || 0), 0) + 1;
+
+  const missing = seedExtendedCatalog()
+    .filter((item) => item?.name && !existingNames.has(item.name.trim().toLowerCase()))
+    .map((item) => ({ ...item, id: nextNumericId++ }));
+
+  if (missing.length > 0) {
+    await this.insertMany(missing, { ordered: false });
+  }
 };
 
 export default mongoose.model("Product", productSchema, "products");
