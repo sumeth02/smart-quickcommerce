@@ -1,47 +1,21 @@
 import { useEffect, useState } from "react";
 import { api, getCurrentCustomer, isOwnerCustomer } from "../api.js";
+import ProductManager from "../components/ProductManager.jsx";
 import "./AdminPage.css";
 
 const ROLE_OPTIONS = [
-  { value: "customer", label: "User (customer)" },
+  { value: "customer", label: "Customer (customer)" },
   { value: "delivery", label: "Delivery Person (delivery)" },
   { value: "manager", label: "Store Manager (manager)" },
   { value: "admin", label: "Admin (admin)" }
 ];
 
-const CATEGORIES = [
-  "Fruits & Vegetables",
-  "Dairy & Eggs",
-  "Bakery",
-  "Pantry",
-  "Beverages",
-  "Snacks",
-  "Household"
-];
-
 export default function AdminPage({ onProductsChanged } = {}) {
   const [users, setUsers] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [inventoryRows, setInventoryRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  // New product form
-  const [formData, setFormData] = useState({
-    name: "",
-    category: CATEGORIES[0],
-    price: "",
-    quantity: "10",
-    imageUrl: ""
-  });
-
-  // Inline editing & delete confirmation state
-  const [editing, setEditing] = useState({});
-  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
-  const [deletingId, setDeletingId] = useState(null);
-
-  // Owner-only user creation & inline editing state
   const currentUser = getCurrentCustomer();
   const isOwner = isOwnerCustomer(currentUser);
   const [userForm, setUserForm] = useState({
@@ -50,158 +24,27 @@ export default function AdminPage({ onProductsChanged } = {}) {
     phone: "",
     address: "",
     password: "",
-    role: "customer"
+    role: "customer",
+    mustChangePassword: false
   });
-  const [editingUser, setEditingUser] = useState({}); // { [userId]: { name, email, phone, address, role } }
+  const [editingUser, setEditingUser] = useState({});
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState(null);
 
-  const loadData = async ({ silent = false } = {}) => {
+  const loadUsers = async ({ silent = false } = {}) => {
     try {
       if (!silent) setLoading(true);
-      const [u, p, inv] = await Promise.all([
-        api.fetchAllUsers().catch((err) => {
-          console.error("Failed to load users:", err);
-          return [];
-        }),
-        api.fetchProducts().catch(() => []),
-        api.fetchInventory().catch(() => [])
-      ]);
+      const u = await api.fetchAllUsers();
       setUsers(u);
-      setProducts(p);
-      setInventoryRows(inv);
     } catch (err) {
-      setError(err.message || "Failed to load admin data");
+      setError(err.message || "Failed to load user accounts");
     } finally {
       if (!silent) setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadData();
+    loadUsers();
   }, []);
-
-  const handleCreateProduct = async (e) => {
-    e.preventDefault();
-    setError("");
-    setSuccess("");
-
-    const price = parseFloat(formData.price);
-    const quantity = parseInt(formData.quantity, 10);
-
-    if (!formData.name.trim()) {
-      setError("Product name is required");
-      return;
-    }
-    if (isNaN(price) || price <= 0) {
-      setError("Price must be a positive number");
-      return;
-    }
-    if (isNaN(quantity) || quantity < 0) {
-      setError("Quantity must be a non-negative integer");
-      return;
-    }
-
-    try {
-      await api.createProduct({
-        name: formData.name.trim(),
-        category: formData.category,
-        price,
-        quantity,
-        imageUrl: formData.imageUrl.trim() || undefined
-      });
-      setSuccess(`Product "${formData.name.trim()}" created successfully!`);
-      setFormData({
-        name: "",
-        category: CATEGORIES[0],
-        price: "",
-        quantity: "10",
-        imageUrl: ""
-      });
-      await loadData({ silent: true });
-      onProductsChanged?.();
-    } catch (err) {
-      setError(err.message || "Failed to create product");
-    }
-  };
-
-  const handleStartEdit = (p) => {
-    // Calculate total stock or representative stock for this product
-    const prodInv = inventoryRows.filter((r) => r.productId === p.id);
-    const currentStock = prodInv.length > 0 ? prodInv[0].quantity : 0;
-    setEditing((prev) => ({
-      ...prev,
-      [p.id]: {
-        price: p.price,
-        stock: currentStock
-      }
-    }));
-  };
-
-  const handleCancelEdit = (productId) => {
-    setEditing((prev) => {
-      const copy = { ...prev };
-      delete copy[productId];
-      return copy;
-    });
-  };
-
-  const handleSaveEdit = async (productId) => {
-    const editValues = editing[productId];
-    if (!editValues) return;
-
-    setError("");
-    setSuccess("");
-    try {
-      const price = parseFloat(editValues.price);
-      if (isNaN(price) || price <= 0) {
-        setError("Price must be a positive number");
-        return;
-      }
-      // Update product price
-      await api.updateProduct(productId, { price });
-
-      // If stock changed, update inventory rows for this product
-      const stock = parseInt(editValues.stock, 10);
-      if (!isNaN(stock) && stock >= 0) {
-        const prodInv = inventoryRows.filter((r) => r.productId === productId);
-        await Promise.all(
-          prodInv.map((row) => api.updateInventory(row.id, { quantity: stock }))
-        );
-      }
-
-      setSuccess("Product updated successfully!");
-      handleCancelEdit(productId);
-      await loadData({ silent: true });
-      onProductsChanged?.();
-    } catch (err) {
-      setError(err.message || "Failed to update product");
-    }
-  };
-
-  const handleDeleteProduct = async (productId, name) => {
-    setError("");
-    setSuccess("");
-    setDeletingId(productId);
-    try {
-      await api.deleteProduct(productId);
-      setProducts((prev) => prev.filter((p) => p.id !== productId));
-      setInventoryRows((prev) => prev.filter((r) => r.productId !== productId));
-      setConfirmDeleteId(null);
-      setSuccess(`Product "${name}" deleted successfully!`);
-      await loadData({ silent: true });
-      onProductsChanged?.();
-    } catch (err) {
-      setError(err.message || "Failed to delete product");
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
-  const getProductStock = (productId) => {
-    const rows = inventoryRows.filter((r) => r.productId === productId);
-    if (rows.length === 0) return 0;
-    return rows[0].quantity; // Or rows.reduce((s, r) => s + r.quantity, 0)
-  };
 
   const handleCreateUser = async (e) => {
     e.preventDefault();
@@ -214,7 +57,8 @@ export default function AdminPage({ onProductsChanged } = {}) {
         phone: userForm.phone.trim(),
         address: userForm.address.trim(),
         password: userForm.password,
-        role: userForm.role
+        role: userForm.role,
+        mustChangePassword: userForm.mustChangePassword
       });
       setSuccess(`Account "${created.name}" (${created.role}) created!`);
       setUserForm({
@@ -223,15 +67,17 @@ export default function AdminPage({ onProductsChanged } = {}) {
         phone: "",
         address: "",
         password: "",
-        role: "customer"
+        role: "customer",
+        mustChangePassword: false
       });
-      await loadData();
+      await loadUsers({ silent: true });
     } catch (err) {
       setError(err.message || "Failed to create account");
     }
   };
 
   const handleStartEditUser = (u) => {
+    setConfirmDeleteUserId(null);
     setEditingUser((prev) => ({
       ...prev,
       [u.id]: {
@@ -239,7 +85,9 @@ export default function AdminPage({ onProductsChanged } = {}) {
         email: u.email || "",
         phone: u.phone || "",
         address: u.address || "",
-        role: u.role || "customer"
+        role: u.role || "customer",
+        password: "",
+        mustChangePassword: Boolean(u.mustChangePassword)
       }
     }));
   };
@@ -258,12 +106,40 @@ export default function AdminPage({ onProductsChanged } = {}) {
     setError("");
     setSuccess("");
     try {
-      await api.updateUser(userId, draft);
-      setSuccess("User account updated!");
+      const payload = {
+        name: draft.name,
+        email: draft.email,
+        phone: draft.phone,
+        address: draft.address,
+        role: draft.role,
+        mustChangePassword: Boolean(draft.mustChangePassword)
+      };
+      if (draft.password && draft.password.trim()) {
+        payload.password = draft.password;
+      }
+      await api.updateUser(userId, payload);
+      setSuccess("Account updated!");
       handleCancelEditUser(userId);
-      await loadData();
+      await loadUsers({ silent: true });
     } catch (err) {
-      setError(err.message || "Failed to update user");
+      setError(err.message || "Failed to update account");
+    }
+  };
+
+  const handleToggleForceReset = async (u) => {
+    setError("");
+    setSuccess("");
+    const nextFlag = !u.mustChangePassword;
+    try {
+      await api.updateUser(u.id, { mustChangePassword: nextFlag });
+      setSuccess(
+        nextFlag
+          ? `"${u.name}" will be prompted to create a new password on next login.`
+          : `Cleared password reset requirement for "${u.name}".`
+      );
+      await loadUsers({ silent: true });
+    } catch (err) {
+      setError(err.message || "Failed to update password reset flag");
     }
   };
 
@@ -275,7 +151,7 @@ export default function AdminPage({ onProductsChanged } = {}) {
       setUsers((prev) => prev.filter((x) => x.id !== u.id));
       setConfirmDeleteUserId(null);
       setSuccess(`Account "${u.name}" deleted.`);
-      await loadData({ silent: true });
+      await loadUsers({ silent: true });
     } catch (err) {
       setError(err.message || "Failed to delete user");
     }
@@ -285,234 +161,18 @@ export default function AdminPage({ onProductsChanged } = {}) {
     <div className="admin-page">
       <div className="admin-header">
         <h1>⚙️ Store Administration</h1>
-        <p>Manage product catalog, inventory stock levels, and view registered users.</p>
+        <p>Manage user accounts, roles, password reset policies, product catalog, and inventory.</p>
       </div>
-
-      {error && <div className="admin-msg error">{error}</div>}
-      {success && <div className="admin-msg success">{success}</div>}
-
-      {/* Add Product Form */}
-      <section className="admin-section">
-        <h2>Add New Product</h2>
-        <form className="admin-form" onSubmit={handleCreateProduct}>
-          <div className="admin-form-group">
-            <label htmlFor="prod-name">Product Name *</label>
-            <input
-              id="prod-name"
-              type="text"
-              placeholder="e.g. Organic Strawberries"
-              value={formData.name}
-              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              required
-            />
-          </div>
-
-          <div className="admin-form-group">
-            <label htmlFor="prod-cat">Category *</label>
-            <select
-              id="prod-cat"
-              value={formData.category}
-              onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-            >
-              {CATEGORIES.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="admin-form-group">
-            <label htmlFor="prod-price">Price (€) *</label>
-            <input
-              id="prod-price"
-              type="number"
-              step="0.01"
-              min="0.01"
-              placeholder="2.99"
-              value={formData.price}
-              onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-              required
-            />
-          </div>
-
-          <div className="admin-form-group">
-            <label htmlFor="prod-qty">Initial Quantity *</label>
-            <input
-              id="prod-qty"
-              type="number"
-              min="0"
-              placeholder="10"
-              value={formData.quantity}
-              onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
-              required
-            />
-          </div>
-
-          <div className="admin-form-group">
-            <label htmlFor="prod-img">Image URL (optional)</label>
-            <input
-              id="prod-img"
-              type="url"
-              placeholder="https://images.unsplash.com/..."
-              value={formData.imageUrl}
-              onChange={(e) => setFormData({ ...formData, imageUrl: e.target.value })}
-            />
-          </div>
-
-          <button type="submit" className="admin-submit-btn">
-            + Add Product
-          </button>
-        </form>
-      </section>
-
-      {/* Products Table */}
-      <section className="admin-section">
-        <h2>Product Catalog ({products.length})</h2>
-        {error && <div className="admin-msg error">{error}</div>}
-        {success && <div className="admin-msg success">{success}</div>}
-        {loading ? (
-          <p>Loading products…</p>
-        ) : (
-          <div className="admin-table-container">
-            <table className="admin-table">
-              <thead>
-                <tr>
-                  <th>Image</th>
-                  <th>Name</th>
-                  <th>Category</th>
-                  <th>Price</th>
-                  <th>Stock</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.map((p) => {
-                  const isEditing = Boolean(editing[p.id]);
-                  const currentStock = getProductStock(p.id);
-
-                  return (
-                    <tr key={p.id}>
-                      <td>
-                        <div className="product-thumb">
-                          {p.imageUrl ? (
-                            <img src={p.imageUrl} alt={p.name} />
-                          ) : (
-                            <span className="product-thumb-fallback">{p.name.slice(0, 2).toUpperCase()}</span>
-                          )}
-                        </div>
-                      </td>
-                      <td>
-                        <strong>{p.name}</strong>
-                      </td>
-                      <td>{p.category}</td>
-                      <td>
-                        {isEditing ? (
-                          <input
-                            type="number"
-                            step="0.01"
-                            className="inline-edit-input"
-                            value={editing[p.id].price}
-                            onChange={(e) =>
-                              setEditing({
-                                ...editing,
-                                [p.id]: { ...editing[p.id], price: e.target.value }
-                              })
-                            }
-                          />
-                        ) : (
-                          `€${p.price.toFixed(2)}`
-                        )}
-                      </td>
-                      <td>
-                        {isEditing ? (
-                          <input
-                            type="number"
-                            min="0"
-                            className="inline-edit-input"
-                            value={editing[p.id].stock}
-                            onChange={(e) =>
-                              setEditing({
-                                ...editing,
-                                [p.id]: { ...editing[p.id], stock: e.target.value }
-                              })
-                            }
-                          />
-                        ) : (
-                          <span>{currentStock} units</span>
-                        )}
-                      </td>
-                      <td>
-                        <div className="table-actions">
-                          {isEditing ? (
-                            <>
-                              <button
-                                type="button"
-                                className="btn-icon save"
-                                onClick={() => handleSaveEdit(p.id)}
-                              >
-                                Save
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-icon"
-                                onClick={() => handleCancelEdit(p.id)}
-                              >
-                                Cancel
-                              </button>
-                            </>
-                          ) : confirmDeleteId === p.id ? (
-                            <>
-                              <button
-                                type="button"
-                                className="btn-icon danger-solid"
-                                disabled={deletingId === p.id}
-                                onClick={() => handleDeleteProduct(p.id, p.name)}
-                              >
-                                {deletingId === p.id ? "Deleting…" : "Confirm"}
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-icon"
-                                disabled={deletingId === p.id}
-                                onClick={() => setConfirmDeleteId(null)}
-                              >
-                                Cancel
-                              </button>
-                            </>
-                          ) : (
-                            <>
-                              <button
-                                type="button"
-                                className="btn-icon"
-                                onClick={() => { setConfirmDeleteId(null); handleStartEdit(p); }}
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-icon danger"
-                                onClick={() => setConfirmDeleteId(p.id)}
-                              >
-                                Delete
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
 
       {/* Registered Users & Role Management */}
       <section className="admin-section">
-        <h2>Registered Users &amp; Roles ({users.length})</h2>
+        <h2>Accounts &amp; Role Management ({users.length})</h2>
+        {error && <div className="admin-msg error">{error}</div>}
+        {success && <div className="admin-msg success">{success}</div>}
+
         {!isOwner ? (
           <p className="admin-owner-note">
-            Only the Owner account (<strong>contact@josephrayar.me</strong>) can create admin/staff accounts, edit user info, or change roles.
+            Only the Owner account (<strong>contact@josephrayar.me</strong>) can create, edit, force password resets on, or delete user accounts.
           </p>
         ) : (
           <form className="admin-form admin-user-form" onSubmit={handleCreateUser}>
@@ -588,6 +248,15 @@ export default function AdminPage({ onProductsChanged } = {}) {
               </select>
             </div>
 
+            <label className="admin-checkbox-label">
+              <input
+                type="checkbox"
+                checked={userForm.mustChangePassword}
+                onChange={(e) => setUserForm({ ...userForm, mustChangePassword: e.target.checked })}
+              />
+              <span>Require new password on next login</span>
+            </label>
+
             <button type="submit" className="admin-submit-btn">
               + Create Account
             </button>
@@ -607,6 +276,7 @@ export default function AdminPage({ onProductsChanged } = {}) {
                   <th>Mobile</th>
                   <th>Address</th>
                   <th>Role</th>
+                  <th>Password Policy</th>
                   <th>Joined</th>
                   {isOwner && <th>Actions</th>}
                 </tr>
@@ -697,6 +367,41 @@ export default function AdminPage({ onProductsChanged } = {}) {
                           </span>
                         )}
                       </td>
+                      <td>
+                        {isEditingThisUser ? (
+                          <div className="inline-password-edit">
+                            <input
+                              type="password"
+                              className="inline-edit-input user-input"
+                              placeholder="New password (opt)"
+                              minLength={8}
+                              value={draft.password}
+                              onChange={(e) =>
+                                setEditingUser({ ...editingUser, [u.id]: { ...draft, password: e.target.value } })
+                              }
+                            />
+                            {!rowIsOwner && (
+                              <label className="inline-checkbox-label">
+                                <input
+                                  type="checkbox"
+                                  checked={draft.mustChangePassword}
+                                  onChange={(e) =>
+                                    setEditingUser({
+                                      ...editingUser,
+                                      [u.id]: { ...draft, mustChangePassword: e.target.checked }
+                                    })
+                                  }
+                                />
+                                <span>Force reset on login</span>
+                              </label>
+                            )}
+                          </div>
+                        ) : u.mustChangePassword ? (
+                          <span className="admin-badge badge-reset">Reset on login</span>
+                        ) : (
+                          <span className="admin-policy-ok">Active</span>
+                        )}
+                      </td>
                       <td>{u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "—"}</td>
                       {isOwner && (
                         <td>
@@ -715,6 +420,16 @@ export default function AdminPage({ onProductsChanged } = {}) {
                                 <button type="button" className="btn-icon" onClick={() => handleStartEditUser(u)}>
                                   Edit
                                 </button>
+                                {!rowIsOwner && (
+                                  <button
+                                    type="button"
+                                    className="btn-icon"
+                                    onClick={() => handleToggleForceReset(u)}
+                                    title="Toggle whether this user must create a new password on next login"
+                                  >
+                                    {u.mustChangePassword ? "Clear Reset" : "Force Reset"}
+                                  </button>
+                                )}
                                 {!rowIsOwner && (
                                   confirmDeleteUserId === u.id ? (
                                     <>
@@ -744,6 +459,8 @@ export default function AdminPage({ onProductsChanged } = {}) {
           </div>
         )}
       </section>
+
+      <ProductManager onProductsChanged={onProductsChanged} />
     </div>
   );
 }

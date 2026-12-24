@@ -47,6 +47,8 @@ export const api = {
   // Auth (Joseph – SCRUM-38)
   register: (data) => request("/api/auth/register", { method: "POST", body: data }).then(saveSession),
   login: (email, password) => request("/api/auth/login", { method: "POST", body: { email, password } }).then(saveSession),
+  changePassword: (currentPassword, newPassword) =>
+    request("/api/auth/change-password", { method: "POST", body: { currentPassword, newPassword } }).then(saveSession),
     // Picker (Russine - SCRUM-41)
   darkStores: () => request("/api/darkstores"),
   pickers: (darkStoreId) => request(`/api/pickers?darkStoreId=${darkStoreId}`),
@@ -57,6 +59,7 @@ export const api = {
     request(`/api/picker/orders/${orderId}/scan`, { method: "POST", body: { productId } }),
   packOrder: (orderId) => request(`/api/picker/orders/${orderId}/pack`, { method: "POST" }),
   // Delivery & Riders (Dhruvi - SCRUM-42)
+  allOrders: () => request("/api/orders"),
   ordersByStatus: (status) => request(`/api/orders?status=${encodeURIComponent(status)}`),
   riders: () => request("/api/riders"),
   updateRiderStatus: (id, status) => request(`/api/riders/${id}/status`, { method: "PATCH", body: { status } }),

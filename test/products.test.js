@@ -5,6 +5,8 @@ import Product from "../src/models/product.model.js";
 import { signToken } from "../src/services/authService.js";
 
 const adminToken = signToken({ id: 1, email: "contact@josephrayar.me", role: "admin" });
+const managerToken = signToken({ id: 3, email: "manager@example.com", role: "manager" });
+const deliveryToken = signToken({ id: 4, email: "delivery@example.com", role: "delivery" });
 const customerToken = signToken({ id: 2, email: "customer@example.com", role: "customer" });
 
 useTestDb();
@@ -75,6 +77,18 @@ describe("Products API (integration, MongoDB)", () => {
       .delete("/api/products/1")
       .set("Authorization", `Bearer ${customerToken}`);
     expect(delRes.status).toBe(403);
+
+    // Delivery role -> 403
+    expect(
+      (await api().post("/api/products").set("Authorization", `Bearer ${deliveryToken}`).send({ name: "x", category: "y", price: 1 })).status
+    ).toBe(403);
+
+    // Store manager role -> allowed to create products (201)
+    const mgrCreate = await api()
+      .post("/api/products")
+      .set("Authorization", `Bearer ${managerToken}`)
+      .send({ name: "Manager Baguette", category: "Bakery", price: 1.5 });
+    expect(mgrCreate.status).toBe(201);
   });
 
   it("POST gives the new product zero stock in every dark store (or initial quantity)", async () => {

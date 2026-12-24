@@ -18,7 +18,7 @@ function validateOptionalText(value) {
 }
 
 function validateCustomerUpdate(body, currentCustomer) {
-  const { name, email, phone, address, role, password } = body ?? {};
+  const { name, email, phone, address, role, password, mustChangePassword } = body ?? {};
   const out = {};
 
   if (name !== undefined) {
@@ -57,6 +57,13 @@ function validateCustomerUpdate(body, currentCustomer) {
     out.passwordHash = hashPassword(password);
   }
 
+  if (mustChangePassword !== undefined) {
+    if (typeof mustChangePassword !== "boolean") {
+      throw badRequest("mustChangePassword must be a boolean");
+    }
+    out.mustChangePassword = mustChangePassword;
+  }
+
   return out;
 }
 
@@ -67,7 +74,15 @@ router.get("/", requireAuth, requireAdmin, (_req, res) => {
 
 // POST /api/customers (Owner-only: create user, delivery, manager, or admin account)
 router.post("/", requireAuth, requireOwner, (req, res) => {
-  const { name, email, password, phone, address, role = "customer" } = req.body ?? {};
+  const {
+    name,
+    email,
+    password,
+    phone,
+    address,
+    role = "customer",
+    mustChangePassword = false
+  } = req.body ?? {};
 
   if (typeof name !== "string" || !name.trim()) {
     throw badRequest("name is required");
@@ -81,6 +96,9 @@ router.post("/", requireAuth, requireOwner, (req, res) => {
   if (!VALID_ROLES.includes(role)) {
     throw badRequest(`role must be one of: ${VALID_ROLES.join(", ")}`);
   }
+  if (typeof mustChangePassword !== "boolean") {
+    throw badRequest("mustChangePassword must be a boolean");
+  }
 
   const normalizedEmail = email.trim().toLowerCase();
   if (db.customers.some((c) => c.email === normalizedEmail)) {
@@ -92,6 +110,7 @@ router.post("/", requireAuth, requireOwner, (req, res) => {
     name: name.trim(),
     email: normalizedEmail,
     role,
+    mustChangePassword,
     phone: phone !== undefined ? validateOptionalText(phone) : null,
     address: address !== undefined ? validateOptionalText(address) : null,
     passwordHash: hashPassword(password),

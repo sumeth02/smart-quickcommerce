@@ -5,16 +5,16 @@ import "./RoleLoginPage.css";
 const PORTAL_META = {
   user: {
     icon: "👤",
-    title: "User Login",
-    subtitle: "Sign in to shop, track your 10-minute orders, and save your delivery details.",
+    title: "Customer Login",
+    subtitle: "Sign in to browse fresh groceries, track 10-minute orders, and manage your cart.",
     allowSignUp: true,
-    allowedRoles: ["customer", "delivery", "manager", "admin"],
+    allowedRoles: ["customer", "admin"],
     targetView: "shop"
   },
   delivery: {
     icon: "🚚",
     title: "Delivery Person Login",
-    subtitle: "Sign in with your Delivery Partner account assigned by the store owner.",
+    subtitle: "Sign in with your Delivery Partner account to accept and deliver placed orders.",
     allowSignUp: false,
     allowedRoles: ["delivery", "admin"],
     targetView: "delivery"
@@ -22,7 +22,7 @@ const PORTAL_META = {
   manager: {
     icon: "🏬",
     title: "Store Manager Login",
-    subtitle: "Sign in with your Store Manager account to pick, pack, and manage store orders.",
+    subtitle: "Sign in with your Store Manager account to pick, pack, and manage store products.",
     allowSignUp: false,
     allowedRoles: ["manager", "admin"],
     targetView: "manager"
@@ -56,15 +56,22 @@ export default function RoleLoginPage({ portal = "user", mode = "login", onPorta
       const userRole = res.customer?.role || "customer";
       if (!meta.allowedRoles.includes(userRole)) {
         logout();
-        setError(
-          `This account has role "${userRole}". Please use a ${
-            portal === "delivery" ? "Delivery Person" : "Store Manager"
-          } account.`
-        );
+        if (portal === "user" && (userRole === "delivery" || userRole === "manager")) {
+          setError(
+            `This account is registered as a ${
+              userRole === "delivery" ? "Delivery Person" : "Store Manager"
+            }. Please use the link below to sign in.`
+          );
+        } else {
+          setError(
+            `This account has role "${userRole}". Please sign in using the matching portal.`
+          );
+        }
         return;
       }
 
-      const nextView = userRole === "admin" && portal === "user" ? "admin" : meta.targetView;
+      // Admin email works silently on any portal (Customer, Delivery, or Store Manager).
+      const nextView = userRole === "admin" ? "admin" : meta.targetView;
       onLoginSuccess(res.customer, nextView);
     } catch (err) {
       setError(err.message || "Authentication failed");
@@ -76,30 +83,6 @@ export default function RoleLoginPage({ portal = "user", mode = "login", onPorta
   return (
     <div className="role-login-page">
       <div className="role-login-card">
-        <div className="portal-switcher" role="tablist" aria-label="Login Portals">
-          <button
-            type="button"
-            className={portal === "user" ? "active" : ""}
-            onClick={() => { setError(""); onPortalChange("login-user"); }}
-          >
-            👤 User Login
-          </button>
-          <button
-            type="button"
-            className={portal === "delivery" ? "active" : ""}
-            onClick={() => { setError(""); onPortalChange("login-delivery"); }}
-          >
-            🚚 Delivery Login
-          </button>
-          <button
-            type="button"
-            className={portal === "manager" ? "active" : ""}
-            onClick={() => { setError(""); onPortalChange("login-manager"); }}
-          >
-            🏬 Manager Login
-          </button>
-        </div>
-
         <div className="role-login-header">
           <span className="role-login-icon">{meta.icon}</span>
           <h1>{meta.title}</h1>
@@ -191,10 +174,68 @@ export default function RoleLoginPage({ portal = "user", mode = "login", onPorta
             {submitting
               ? "Please wait…"
               : isSignUp
-                ? "Create User Account"
-                : `Sign In as ${portal === "delivery" ? "Delivery Person" : portal === "manager" ? "Store Manager" : "User"}`}
+                ? "Create Customer Account"
+                : portal === "delivery"
+                  ? "Sign In as Delivery Person"
+                  : portal === "manager"
+                    ? "Sign In as Store Manager"
+                    : "Sign In"}
           </button>
         </form>
+
+        <div className="role-login-footer">
+          {portal === "user" ? (
+            <>
+              <p>Not a customer?</p>
+              <div className="role-switch-links">
+                <button
+                  type="button"
+                  className="role-switch-btn"
+                  onClick={() => { setError(""); onPortalChange("login-delivery"); }}
+                >
+                  🚚 Login as Delivery Person
+                </button>
+                <button
+                  type="button"
+                  className="role-switch-btn"
+                  onClick={() => { setError(""); onPortalChange("login-manager"); }}
+                >
+                  🏬 Login as Store Manager
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <p>Switch login portal</p>
+              <div className="role-switch-links">
+                <button
+                  type="button"
+                  className="role-switch-btn"
+                  onClick={() => { setError(""); onPortalChange("login-user"); }}
+                >
+                  👤 Customer Login
+                </button>
+                {portal === "delivery" ? (
+                  <button
+                    type="button"
+                    className="role-switch-btn"
+                    onClick={() => { setError(""); onPortalChange("login-manager"); }}
+                  >
+                    🏬 Store Manager Login
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="role-switch-btn"
+                    onClick={() => { setError(""); onPortalChange("login-delivery"); }}
+                  >
+                    🚚 Delivery Person Login
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -90,4 +90,40 @@ router.get("/me", requireAuth, (req, res) => {
   res.json(sanitizeCustomer(customer));
 });
 
+// POST /api/auth/change-password
+router.post("/change-password", requireAuth, (req, res) => {
+  const { currentPassword, newPassword } = req.body ?? {};
+
+  if (typeof currentPassword !== "string" || !currentPassword) {
+    throw badRequest("currentPassword is required");
+  }
+  if (typeof newPassword !== "string" || newPassword.length < 8) {
+    throw badRequest("newPassword must be at least 8 characters");
+  }
+  if (currentPassword === newPassword) {
+    throw badRequest("New password must be different from your current password");
+  }
+
+  const customer = db.customers.find((c) => c.id === req.user.id);
+  if (!customer) {
+    throw notFound("Customer not found");
+  }
+  if (!verifyPassword(currentPassword, customer.passwordHash)) {
+    throw new HttpError(401, "Current password is incorrect");
+  }
+
+  customer.passwordHash = hashPassword(newPassword);
+  customer.mustChangePassword = false;
+  saveDbToFile();
+
+  const token = signToken({
+    id: customer.id,
+    email: customer.email,
+    name: customer.name,
+    role: customer.role || "customer",
+    isOwner: isOwnerUser(customer)
+  });
+  res.json({ customer: sanitizeCustomer(customer), token });
+});
+
 export default router;

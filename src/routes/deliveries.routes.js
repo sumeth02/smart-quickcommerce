@@ -62,8 +62,10 @@ router.post("/", (req, res) => {
     if (!rider) throw notFound("Rider not found");
   } else {
     rider = db.riders.find((r) => r.darkStoreId === order.darkStoreId && r.status === "AVAILABLE")
-      || db.riders.find((r) => r.status === "AVAILABLE");
-    if (!rider) throw badRequest("No available rider found");
+      || db.riders.find((r) => r.status === "AVAILABLE")
+      || db.riders.find((r) => r.darkStoreId === order.darkStoreId)
+      || db.riders[0];
+    if (!rider) throw badRequest("No rider found");
   }
 
   const store = db.darkStores.find((s) => s.id === order.darkStoreId);
@@ -72,6 +74,8 @@ router.post("/", (req, res) => {
 
   rider.status = "DELIVERING";
   order.status = "OUT_FOR_DELIVERY";
+  if (!Array.isArray(order.statusHistory)) order.statusHistory = [];
+  order.statusHistory.push({ status: "OUT_FOR_DELIVERY", at: new Date().toISOString() });
 
   const delivery = {
     id: nextId(db.deliveries),
@@ -123,7 +127,11 @@ router.patch("/:id/status", (req, res) => {
 
   if (normalized === "DELIVERED" || normalized === "CANCELLED") {
     if (rider) rider.status = "AVAILABLE";
-    if (order && normalized === "DELIVERED") order.status = "DELIVERED";
+    if (order && normalized === "DELIVERED") {
+      order.status = "DELIVERED";
+      if (!Array.isArray(order.statusHistory)) order.statusHistory = [];
+      order.statusHistory.push({ status: "DELIVERED", at: new Date().toISOString() });
+    }
   }
 
   res.status(200).json(delivery);

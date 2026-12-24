@@ -34,6 +34,18 @@ export function requireAdmin(req, _res, next) {
 }
 
 /**
+ * Express middleware that requires req.user to have "manager" or "admin" role.
+ * Must be placed after requireAuth.
+ */
+export function requireManagerOrAdmin(req, _res, next) {
+  if (!req.user || !["manager", "admin"].includes(req.user.role)) {
+    throw new HttpError(403, "Store manager or admin access required");
+  }
+
+  next();
+}
+
+/**
  * Express middleware that requires the primary owner account (contact@josephrayar.me).
  * Only the owner can create admin accounts, edit other users, or assign roles.
  */
