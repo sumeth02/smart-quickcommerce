@@ -4,6 +4,7 @@ import Header from "./components/Header.jsx";
 import ProductGrid from "./components/ProductGrid.jsx";
 import CartPanel from "./components/CartPanel.jsx";
 import OrderTracking from "./components/OrderTracking.jsx";
+import LocationMapModal from "./components/LocationMapModal.jsx";
 import ViewTabs from "./components/ViewTabs.jsx";
 import PickerPage from "./pages/PickerPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
@@ -18,9 +19,32 @@ export const LOCATIONS = [
   { label: "Montparnasse", lat: 48.8437, lng: 2.3245 }
 ];
 
+function getInitialLocation() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("sqgs.location") || "null");
+    if (saved && typeof saved.label === "string" && Number.isFinite(saved.lat) && Number.isFinite(saved.lng)) {
+      return saved;
+    }
+  } catch {
+    /* ignore storage errors */
+  }
+  return LOCATIONS[1];
+}
+
 export default function App() {
   const customerId = useMemo(getCustomerId, []);
-  const [location, setLocation] = useState(LOCATIONS[1]);
+  const [location, setLocationState] = useState(getInitialLocation);
+  const [mapOpen, setMapOpen] = useState(false);
+
+  const setLocation = (nextLoc) => {
+    if (!nextLoc) return;
+    setLocationState(nextLoc);
+    try {
+      localStorage.setItem("sqgs.location", JSON.stringify(nextLoc));
+    } catch {
+      /* ignore storage errors */
+    }
+  };
   const [catalog, setCatalog] = useState(null);
   const [catalogError, setCatalogError] = useState("");
   const [search, setSearch] = useState("");
@@ -157,12 +181,21 @@ export default function App() {
           onOpenCart={() => setShopState({ cartOpen: true, trackingId: null })}
           onOpenOrders={() => setShopState({ trackingId: "list", cartOpen: false })}
           onGoHome={handleGoHome}
+          onOpenMap={() => setMapOpen(true)}
         />
         <ViewTabs view={view} onChange={setView} user={currentUser} onLogout={handleLogout} />
         {isAdmin ? (
           <AdminPage onProductsChanged={loadCatalog} />
         ) : (
           <RoleLoginPage portal="user" onPortalChange={setView} onLoginSuccess={handleRoleLoginSuccess} />
+        )}
+        {mapOpen && (
+          <LocationMapModal
+            initialLocation={location}
+            presets={LOCATIONS}
+            onSelectLocation={setLocation}
+            onClose={() => setMapOpen(false)}
+          />
         )}
         <Footer />
       </div>
@@ -183,14 +216,23 @@ export default function App() {
         onOpenCart={() => setShopState({ cartOpen: true, trackingId: null })}
         onOpenOrders={() => setShopState({ trackingId: "list", cartOpen: false })}
         onGoHome={handleGoHome}
+        onOpenMap={() => setMapOpen(true)}
       />
       <ViewTabs view={view} onChange={setView} user={currentUser} onLogout={handleLogout} />
       <main className="main">
         {catalogError ? (
           <div className="empty-state">
             <span className="empty-emoji">📍</span>
-            <h2>We don't deliver here yet</h2>
-            <p>{catalogError}. Pick another location above.</p>
+            <h2>We don't deliver to {location.label} yet</h2>
+            <p>{catalogError}. Open the map to pick a spot inside our 3 km Paris delivery zones or switch to a dark store hub.</p>
+            <div className="empty-actions">
+              <button type="button" className="cart-btn" onClick={() => setMapOpen(true)}>
+                🗺️ Open Map &amp; Pick Location
+              </button>
+              <button type="button" className="ghost" onClick={() => setLocation(LOCATIONS[1])}>
+                ⚡ Switch to Bastille Hub
+              </button>
+            </div>
           </div>
         ) : !catalog ? (
           <div className="empty-state"><p>Loading nearby store…</p></div>
@@ -278,6 +320,14 @@ export default function App() {
           <span>{cartCount} item{cartCount > 1 ? "s" : ""} · €{cartTotal.toFixed(2)}</span>
           <strong>View cart →</strong>
         </button>
+      )}
+      {mapOpen && (
+        <LocationMapModal
+          initialLocation={location}
+          presets={LOCATIONS}
+          onSelectLocation={setLocation}
+          onClose={() => setMapOpen(false)}
+        />
       )}
       <Footer />
     </div>

@@ -4,10 +4,12 @@ import { getCurrentCustomer, logout } from "../api.js";
 
 export default function Header({
   location, locations, onLocationChange, store, search, onSearch,
-  cartCount, cartTotal, onOpenCart, onOpenOrders, onGoHome
+  cartCount, cartTotal, onOpenCart, onOpenOrders, onGoHome, onOpenMap
 }) {
   const [user, setUser] = useState(getCurrentCustomer);
   const [showAuth, setShowAuth] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [geoError, setGeoError] = useState("");
 
   const handleLogout = () => {
     logout();
@@ -21,11 +23,36 @@ export default function Header({
   };
 
   const useMyLocation = () => {
-    if (!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition((pos) =>
-      onLocationChange({ label: "Current location", lat: pos.coords.latitude, lng: pos.coords.longitude })
+    setGeoError("");
+    if (!navigator.geolocation) {
+      setGeoError("Geolocation is unavailable in this browser. Pick your location on the map.");
+      onOpenMap?.();
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        onLocationChange({
+          label: "Current location",
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6))
+        });
+      },
+      (err) => {
+        setLocating(false);
+        const reason =
+          err.code === 1
+            ? "Location permission denied. Pick a spot on the map instead."
+            : "Could not read GPS location. Pick a spot on the map instead.";
+        setGeoError(reason);
+        onOpenMap?.();
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
     );
   };
+
+  const isPreset = locations.some((l) => l.label === location.label);
 
   const handleBrandClick = (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
@@ -44,22 +71,38 @@ export default function Header({
         </div>
       </a>
 
-      <label className="location">
-        <span>Deliver to</span>
-        <select
-          value={location.label}
-          onChange={(e) => {
-            if (e.target.value === "__gps") return useMyLocation();
-            onLocationChange(locations.find((l) => l.label === e.target.value));
-          }}
+      <div className="location-group">
+        <label className="location">
+          <span>{locating ? "Locating…" : "Deliver to"}</span>
+          <select
+            value={location.label}
+            onChange={(e) => {
+              setGeoError("");
+              if (e.target.value === "__gps") return useMyLocation();
+              if (e.target.value === "__map") return onOpenMap?.();
+              const preset = locations.find((l) => l.label === e.target.value);
+              if (preset) onLocationChange(preset);
+            }}
+          >
+            {locations.map((l) => (
+              <option key={l.label} value={l.label}>{l.label}</option>
+            ))}
+            {!isPreset && <option value={location.label}>{location.label}</option>}
+            <option value="__gps">📍 Use my location</option>
+            <option value="__map">🗺️ Choose on map…</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          className="map-trigger-btn"
+          onClick={() => { setGeoError(""); onOpenMap?.(); }}
+          title="Open interactive map to pick delivery location"
+          aria-label="Open delivery location map"
         >
-          {locations.map((l) => (
-            <option key={l.label} value={l.label}>{l.label}</option>
-          ))}
-          {location.label === "Current location" && <option value="Current location">Current location</option>}
-          <option value="__gps">📍 Use my location</option>
-        </select>
-      </label>
+          🗺️ Map
+        </button>
+        {geoError && <span className="geo-error-note">{geoError}</span>}
+      </div>
 
       <input
         className="search"

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
+import DeliveryRouteMap from "./DeliveryRouteMap.jsx";
 
 const STEPS = [
   { status: "PLACED", label: "Order confirmed", icon: "✅" },
@@ -14,7 +15,12 @@ const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", mi
 export default function OrderTracking({ orderId, customerId, onSelect, onClose, onCancelled }) {
   const [order, setOrder] = useState(null);
   const [orders, setOrders] = useState([]);
+  const [stores, setStores] = useState([]);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    api.darkStores().then(setStores).catch(() => setStores([]));
+  }, []);
 
   useEffect(() => {
     let timer;
@@ -75,6 +81,14 @@ export default function OrderTracking({ orderId, customerId, onSelect, onClose, 
               <div className="eta-banner">
                 {order.status === "DELIVERED" ? "Delivered. Enjoy! 🎉" : `⚡ Arriving in about ${order.etaMinutes} minutes`}
               </div>
+            )}
+
+            {order.status !== "CANCELLED" && (
+              <DeliveryRouteMap
+                store={stores.find((s) => s.id === order.darkStoreId)}
+                destination={order.address}
+                orderStatus={order.status}
+              />
             )}
 
             <ol className="timeline">

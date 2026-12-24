@@ -24,7 +24,7 @@ export default function CartPanel({ cart, products, store, location, customerId,
       .then((q) => { setQuote(q); setError(""); })
       .catch((err) => setError(err.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cartKey, store.id]);
+  }, [cartKey, store.id, location.lat, location.lng]);
 
   const placeOrder = async () => {
     setPlacing(true);
