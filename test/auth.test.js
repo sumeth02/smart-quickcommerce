@@ -337,5 +337,53 @@ describe("Authentication & Customers API (SCRUM-38)", () => {
       const afterDel = await api().get(`/api/customers/${c1.body.customer.id}`);
       expect(afterDel.status).toBe(404);
     });
+
+    it("supports admin mustChangePassword flag and POST /api/auth/change-password flow", async () => {
+      const created = await api()
+        .post("/api/customers")
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({
+          name: "Temp Pass User",
+          email: "temppass@example.com",
+          password: "oldPassword123",
+          role: "delivery",
+          mustChangePassword: true
+        });
+      expect(created.status).toBe(201);
+      expect(created.body.mustChangePassword).toBe(true);
+
+      const loginRes = await api().post("/api/auth/login").send({
+        email: "temppass@example.com",
+        password: "oldPassword123"
+      });
+      expect(loginRes.status).toBe(200);
+      expect(loginRes.body.customer.mustChangePassword).toBe(true);
+
+      const wrongOld = await api()
+        .post("/api/auth/change-password")
+        .set("Authorization", `Bearer ${loginRes.body.token}`)
+        .send({ currentPassword: "wrongOldPassword", newPassword: "newPassword456" });
+      expect(wrongOld.status).toBe(401);
+
+      const samePass = await api()
+        .post("/api/auth/change-password")
+        .set("Authorization", `Bearer ${loginRes.body.token}`)
+        .send({ currentPassword: "oldPassword123", newPassword: "oldPassword123" });
+      expect(samePass.status).toBe(400);
+
+      const changed = await api()
+        .post("/api/auth/change-password")
+        .set("Authorization", `Bearer ${loginRes.body.token}`)
+        .send({ currentPassword: "oldPassword123", newPassword: "newPassword456" });
+      expect(changed.status).toBe(200);
+      expect(changed.body.customer.mustChangePassword).toBe(false);
+
+      const newLogin = await api().post("/api/auth/login").send({
+        email: "temppass@example.com",
+        password: "newPassword456"
+      });
+      expect(newLogin.status).toBe(200);
+      expect(newLogin.body.customer.mustChangePassword).toBe(false);
+    });
   });
 });
