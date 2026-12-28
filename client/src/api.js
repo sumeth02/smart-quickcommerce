@@ -51,8 +51,9 @@ export const api = {
     request("/api/auth/change-password", { method: "POST", body: { currentPassword, newPassword } }).then(saveSession),
     // Picker (Russine - SCRUM-41)
   darkStores: () => request("/api/darkstores"),
-  pickers: (darkStoreId) => request(`/api/pickers?darkStoreId=${darkStoreId}`),
+  pickers: (darkStoreId) => request(darkStoreId ? `/api/pickers?darkStoreId=${darkStoreId}` : "/api/pickers"),
   pickerQueue: (darkStoreId) => request(`/api/picker/queue?darkStoreId=${darkStoreId}`),
+  pickerTasks: () => request("/api/picker/tasks"),
   claimOrder: (orderId, pickerId) =>
     request(`/api/picker/orders/${orderId}/claim`, { method: "POST", body: { pickerId } }),
   scanItem: (orderId, productId) =>
