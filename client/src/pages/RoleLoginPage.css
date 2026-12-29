@@ -33,7 +33,7 @@
 .portal-switcher button.active {
   background: var(--brand);
   border-color: var(--brand);
-  color: #fff;
+  color: var(--p-white);
 }
 
 .role-login-header {
@@ -85,8 +85,8 @@
 
 .role-login-error {
   background: var(--accent-soft);
-  border: 1px solid #ffbbb4;
-  color: #9c2b23;
+  border: 1px solid var(--accent-border);
+  color: var(--accent-dark);
   padding: 10px 12px;
   border-radius: 8px;
   font-size: 0.88rem;
@@ -126,7 +126,7 @@
   border: none;
   border-radius: 12px;
   background: linear-gradient(135deg, var(--green), var(--brand));
-  color: #fff;
+  color: var(--p-white);
   padding: 12px;
   font-weight: 800;
   cursor: pointer;
