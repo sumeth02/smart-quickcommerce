@@ -6,10 +6,10 @@
 
 .role-login-card {
   background: var(--card);
-  border: 1px solid var(--line);
+  border: 1px solid var(--brand-border);
   border-radius: var(--radius);
   padding: 24px;
-  box-shadow: 0 8px 24px rgba(29, 21, 48, 0.06);
+  box-shadow: 0 12px 30px rgba(6, 71, 73, 0.08);
 }
 
 .portal-switcher {
@@ -84,8 +84,9 @@
 }
 
 .role-login-error {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--accent-soft);
+  border: 1px solid #ffbbb4;
+  color: #9c2b23;
   padding: 10px 12px;
   border-radius: 8px;
   font-size: 0.88rem;
@@ -124,11 +125,12 @@
   margin-top: 6px;
   border: none;
   border-radius: 12px;
-  background: var(--green);
+  background: linear-gradient(135deg, var(--green), var(--brand));
   color: #fff;
   padding: 12px;
   font-weight: 800;
   cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 166, 160, 0.28);
 }
 
 .role-login-submit:disabled {

@@ -211,10 +211,10 @@ export default function LocationMapModal({
       if (!s.isOpen) continue;
       L.circle([s.lat, s.lng], {
         radius: s.radiusKm * 1000,
-        color: "#5b21b6",
-        weight: 1.5,
-        fillColor: "#7c3aed",
-        fillOpacity: 0.1
+        color: "#0abab5",
+        weight: 1.75,
+        fillColor: "#81d8d0",
+        fillOpacity: 0.18
       }).addTo(layer);
 
       const marker = L.marker([s.lat, s.lng], {
@@ -347,7 +347,7 @@ export default function LocationMapModal({
         </div>
 
         <div ref={mapElRef} className="map-canvas" aria-label="Interactive delivery zone map" />
-        <p className="map-tip">Tip: Click anywhere on the map or drag 📍 to set your delivery spot. Blue circles show 3 km delivery zones.</p>
+        <p className="map-tip">Tip: Click anywhere on the map or drag 📍 to set your delivery spot. Aqua circles show 3 km delivery zones.</p>
 
         {statusError && <p className="map-status error">{statusError}</p>}
 

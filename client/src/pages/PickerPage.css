@@ -75,7 +75,7 @@
 
 .picker-progress-bar {
   height: 100%;
-  background: linear-gradient(90deg, var(--green), var(--brand));
+  background: linear-gradient(90deg, var(--greenery), var(--brand), var(--pantone));
   transition: width 0.2s ease;
 }
 
@@ -136,13 +136,15 @@
 }
 
 .picker-status-pill.picking {
-  background: #fef3c7;
-  color: #b45309;
+  background: var(--sun-soft);
+  border: 1px solid var(--sun);
+  color: #7c5609;
 }
 
 .picker-status-pill.packed {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--greenery-soft);
+  border: 1px solid #c3dcc1;
+  color: var(--greenery-dark);
 }
 
 .picker-ready-note {
@@ -163,11 +165,13 @@
 }
 
 .picker-result.ok {
-  background: #ecfdf5;
-  color: #065f46;
+  background: var(--greenery-soft);
+  border: 1px solid #c3dcc1;
+  color: var(--greenery-dark);
 }
 
 .picker-result.late {
-  background: #fef2f2;
-  color: #991b1b;
+  background: var(--accent-soft);
+  border: 1px solid #ffbbb4;
+  color: #9c2b23;
 }

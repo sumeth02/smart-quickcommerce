@@ -44,8 +44,8 @@ export default function DeliveryRouteMap({ store, destination, orderStatus }) {
       .bindTooltip(destination.label || "Delivery address");
 
     L.polyline([storePt, destPt], {
-      color: "#5b21b6",
-      weight: 3,
+      color: "#0abab5",
+      weight: 3.5,
       dashArray: "6 6"
     }).addTo(map);
 
