@@ -1,19 +1,27 @@
 :root {
-  --pantone: #81d8d0;       /* Pantone 1837 C (Tiffany Blue) */
-  --brand: #0abab5;         /* Deep companion aqua for legible interactive accents */
-  --brand-dark: #074c4a;    /* High-contrast petrol teal for text & hero depth */
-  --brand-soft: #e6faf8;    /* Soft ice-aqua tint */
-  --brand-border: #b6ede7;  /* Crisp aqua border */
-  --accent: #ff6b6b;        /* Warm coral complement to Pantone 1837 C */
-  --sun: #f5c451;           /* Champagne gold highlight */
-  --green: #0d7c77;         /* Rich teal-emerald for primary CTAs & cart */
-  --green-dark: #085754;
-  --bg: #f4fbfb;            /* Airy porcelain-aqua canvas */
-  --surface-soft: #e8f5f4;  /* Image placeholder & pill surface */
+  /* Curated Pantone Brand System anchored by Pantone 1837 C */
+  --pantone: #81d8d0;           /* Pantone 1837 C — Tiffany Blue */
+  --brand: #00a6a0;             /* Pantone 3272 C — Deep Aqua */
+  --brand-dark: #064749;        /* Pantone 5463 C — Deep Petrol Teal */
+  --brand-soft: #e6faf8;        /* Soft Ice Aqua wash */
+  --brand-border: #b2eae4;      /* Crisp Tiffany mist border */
+  --accent: #ff6f61;            /* Pantone 16-1546 — Living Coral */
+  --accent-soft: #fff0ee;
+  --sun: #f0c05a;               /* Pantone 14-0848 — Mimosa */
+  --sun-soft: #fdf6e3;
+  --rose: #f7cac9;              /* Pantone 13-1520 — Rose Quartz */
+  --rose-soft: #fdf1f1;
+  --greenery: #6ba368;          /* Pantone 15-0343 — Greenery */
+  --greenery-soft: #eef6ed;
+  --greenery-dark: #356333;
+  --green: #0a7b76;             /* Deep Tiffany-Emerald for CTAs */
+  --green-dark: #065753;
+  --bg: #f5f7f6;                /* Pantone 11-4201 — Cloud Dancer */
+  --surface-soft: #e7f4f2;      /* Soft aqua-neutral surface */
   --card: #ffffff;
-  --ink: #0f2426;           /* Deep petrol charcoal */
-  --muted: #526e70;
-  --line: #d5eae8;
+  --ink: #0e262b;               /* Deep slate-petrol ink */
+  --muted: #526e72;
+  --line: #d4e8e6;
   --radius: 18px;
   font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   color: var(--ink);
@@ -24,9 +32,10 @@
 body {
   margin: 0;
   background:
-    radial-gradient(circle at 8% 0%, rgba(129, 216, 208, 0.24), transparent 38%),
-    radial-gradient(circle at 92% 6%, rgba(255, 107, 107, 0.09), transparent 34%),
-    radial-gradient(circle at 50% 100%, rgba(10, 186, 181, 0.08), transparent 44%),
+    radial-gradient(circle at 6% 0%, rgba(129, 216, 208, 0.30), transparent 36%),
+    radial-gradient(circle at 92% 4%, rgba(255, 111, 97, 0.14), transparent 32%),
+    radial-gradient(circle at 15% 88%, rgba(247, 202, 201, 0.22), transparent 38%),
+    radial-gradient(circle at 86% 92%, rgba(240, 192, 90, 0.14), transparent 34%),
     var(--bg);
 }
 button { font: inherit; cursor: pointer; }
@@ -161,10 +170,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   border-radius: 26px;
   color: #fff;
   background:
-    radial-gradient(circle at 86% 18%, rgba(255, 107, 107, 0.42), transparent 44%),
-    radial-gradient(circle at 66% 85%, rgba(245, 196, 81, 0.28), transparent 42%),
-    linear-gradient(125deg, #073b3a 0%, #0b6e6b 48%, #0abab5 82%, #81d8d0 100%);
-  box-shadow: 0 18px 40px rgba(7, 59, 58, 0.24);
+    radial-gradient(circle at 88% 16%, rgba(255, 111, 97, 0.56), transparent 42%),
+    radial-gradient(circle at 70% 94%, rgba(240, 192, 90, 0.34), transparent 40%),
+    radial-gradient(circle at 20% 100%, rgba(247, 202, 201, 0.20), transparent 36%),
+    linear-gradient(125deg, #064749 0%, #007d79 44%, #00a6a0 76%, #81d8d0 100%);
+  box-shadow: 0 18px 40px rgba(6, 71, 73, 0.24);
 }
 .hero-kicker {
   margin: 0 0 8px;
@@ -196,8 +206,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   font-size: 0.84rem;
 }
 .hero-badge.highlight {
-  background: rgba(251, 191, 36, 0.26);
-  border-color: rgba(253, 224, 71, 0.55);
+  background: rgba(240, 192, 90, 0.34);
+  border-color: rgba(240, 192, 90, 0.72);
   color: #fff;
 }
 
@@ -216,7 +226,19 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   border: 1px solid var(--line);
   padding: 12px 16px;
   border-radius: 16px;
-  box-shadow: 0 2px 10px rgba(20, 27, 45, 0.03);
+  box-shadow: 0 2px 10px rgba(6, 71, 73, 0.04);
+}
+.perk-item:nth-child(1) .perk-icon {
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+}
+.perk-item:nth-child(2) .perk-icon {
+  background: var(--rose-soft);
+  border: 1px solid var(--rose);
+}
+.perk-item:nth-child(3) .perk-icon {
+  background: var(--greenery-soft);
+  border: 1px solid #c3dcc1;
 }
 .perk-icon {
   font-size: 1.35rem;
@@ -225,7 +247,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   display: grid;
   place-items: center;
   border-radius: 12px;
-  background: var(--bg);
+  background: var(--surface-soft);
 }
 .perk-item strong { display: block; font-size: 0.88rem; color: var(--ink); }
 .perk-item small { color: var(--muted); font-size: 0.76rem; }
@@ -306,8 +328,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   font-weight: 800;
   font-size: 1.4rem;
   letter-spacing: 0.06em;
-  color: var(--brand);
-  background: linear-gradient(135deg, var(--brand-soft), #fff1f1);
+  color: var(--brand-dark);
+  background: linear-gradient(135deg, var(--brand-soft), var(--rose-soft));
 }
 
 .eta-badge {
@@ -484,9 +506,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .order-list { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; }
 .order-list button { width: 100%; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 4px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
 .order-list small { grid-column: 1 / -1; color: var(--muted); }
-.pill { font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
-.pill.delivered { background: #ccf2ee; color: var(--brand-dark); }
-.pill.cancelled { background: #fef2f2; color: #dc2626; }
+.pill { font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-dark); }
+.pill.delivered { background: var(--greenery-soft); color: var(--greenery-dark); }
+.pill.cancelled { background: var(--accent-soft); color: #b42318; }
 
 .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
 .empty-emoji { font-size: 3rem; }
@@ -678,13 +700,13 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   gap: 10px;
   flex-wrap: wrap;
 }
-.map-status.ok { background: #e6faf8; color: #074c4a; border: 1px solid #81d8d0; }
+.map-status.ok { background: var(--greenery-soft); color: var(--greenery-dark); border: 1px solid #b7d7b5; }
 .map-status.info { background: var(--brand-soft); color: var(--brand-dark); border: 1px solid var(--brand-border); }
-.map-status.warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
-.map-status.error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.map-status.warn { background: var(--sun-soft); color: #7c5609; border: 1px solid var(--sun); }
+.map-status.error { background: var(--accent-soft); color: #9c2b23; border: 1px solid #ffbbb4; }
 .map-snap-btn {
   border: none;
-  background: #d97706;
+  background: var(--accent);
   color: #fff;
   padding: 6px 12px;
   border-radius: 8px;
