@@ -13,7 +13,9 @@ function makeDivIcon(emoji, className) {
 }
 
 const APPROX_MSG =
-  "ℹ️ Using approximate network location (device GPS unavailable) — drag 📍 to fine-tune.";
+  "ℹ️ Using approximate network location (device/OS location unavailable or off) — drag 📍 to fine-tune.";
+const OS_BLOCKED_MSG =
+  "ℹ️ Using approximate network location because your OS/device Location Service is turned off — drag 📍 to fine-tune.";
 
 export default function LocationMapModal({
   initialLocation,
@@ -271,7 +273,7 @@ export default function LocationMapModal({
       };
       commitDraft(nextDraft);
       if (detected.approximate) {
-        setInfoMessage(APPROX_MSG);
+        setInfoMessage(detected.osBlocked ? OS_BLOCKED_MSG : APPROX_MSG);
       }
     } catch (err) {
       if (err?.code === "PERMISSION_DENIED") {
