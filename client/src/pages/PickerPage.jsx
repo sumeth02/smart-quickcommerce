@@ -10,9 +10,9 @@ function formatTime(total) {
   return `${minutes}:${seconds}`;
 }
 
-export default function PickerPage() {
+export default function PickerPage({ route, updateRoute } = {}) {
   const [stores, setStores] = useState([]);
-  const [storeFilter, setStoreFilter] = useState("all");
+  const storeFilter = route?.storeFilter || "all";
   const [pickers, setPickers] = useState([]);
   const [orders, setOrders] = useState([]);
   const [tasks, setTasks] = useState([]);
@@ -62,7 +62,7 @@ export default function PickerPage() {
   const pickerForStore = (darkStoreId) =>
     pickers.find((p) => p.darkStoreId === darkStoreId && p.active) || pickers.find((p) => p.active) || pickers[0];
 
-  const buildActiveFromOrder = (order, task) => {
+  const buildActiveFromOrder = useCallback((order, task) => {
     const scannedMap = task?.scanned ?? {};
     const lines = order.items.map((l) => ({
       productId: l.productId,
@@ -76,7 +76,27 @@ export default function PickerPage() {
       lines,
       complete: lines.every((l) => l.scanned >= l.required)
     };
-  };
+  }, []);
+
+  // Sync URL ?pack=<orderId> with active packing view on load or Back/Forward navigation
+  useEffect(() => {
+    const targetId = route?.packOrderId;
+    if (!targetId) {
+      if (active) setActive(null);
+      return;
+    }
+    if (orders.length === 0) return;
+    const targetOrder = orders.find((o) => o.id === targetId);
+    if (!targetOrder || !["PLACED", "PICKING"].includes(targetOrder.status)) {
+      if (active) setActive(null);
+      updateRoute?.({ packOrderId: null }, { replace: true });
+      return;
+    }
+    if (targetOrder.status === "PICKING" && (!active || active.orderId !== targetId)) {
+      const task = tasks.find((t) => t.orderId === targetOrder.id);
+      setActive(buildActiveFromOrder(targetOrder, task));
+    }
+  }, [route?.packOrderId, orders, tasks, active, buildActiveFromOrder, updateRoute]);
 
   const startPacking = async (order) => {
     setError("");
@@ -90,6 +110,7 @@ export default function PickerPage() {
     try {
       const task = await api.claimOrder(order.id, picker.id);
       setActive(buildActiveFromOrder(order, task));
+      updateRoute?.({ packOrderId: order.id });
       await loadData();
     } catch (err) {
       setError(err.message);
@@ -103,6 +124,7 @@ export default function PickerPage() {
     setResult(null);
     const task = tasks.find((t) => t.orderId === order.id);
     setActive(buildActiveFromOrder(order, task));
+    updateRoute?.({ packOrderId: order.id });
   };
 
   const scan = async (productId) => {
@@ -135,6 +157,7 @@ export default function PickerPage() {
         withinTarget: packedTask.withinTarget
       });
       setActive(null);
+      updateRoute?.({ packOrderId: null });
       await loadData();
     } catch (err) {
       setError(err.message);
@@ -153,6 +176,7 @@ export default function PickerPage() {
         withinTarget: task.withinTarget
       });
       setActive(null);
+      updateRoute?.({ packOrderId: null });
       await loadData();
     } catch (err) {
       setError(err.message);
@@ -183,7 +207,7 @@ export default function PickerPage() {
             Dark store
             <select
               value={storeFilter}
-              onChange={(e) => setStoreFilter(e.target.value)}
+              onChange={(e) => updateRoute?.({ storeFilter: e.target.value })}
               disabled={active !== null}
             >
               <option value="all">All Dark Stores ({stores.length})</option>
@@ -261,7 +285,14 @@ export default function PickerPage() {
                 {busyId === active.orderId ? "Packing…" : "📦 Scan All & Mark Packed & Ready"}
               </button>
             )}
-            <button type="button" className="chip" onClick={() => setActive(null)}>
+            <button
+              type="button"
+              className="chip"
+              onClick={() => {
+                setActive(null);
+                updateRoute?.({ packOrderId: null });
+              }}
+            >
               ← Back to All Orders
             </button>
           </div>

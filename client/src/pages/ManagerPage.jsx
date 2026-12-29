@@ -1,12 +1,15 @@
-import { useState } from "react";
 import PickerPage from "./PickerPage.jsx";
 import ProductManager from "../components/ProductManager.jsx";
 import { getCurrentCustomer } from "../api.js";
 import "./AdminPage.css";
 
-export default function ManagerPage({ onProductsChanged } = {}) {
-  const [tab, setTab] = useState("orders");
+export default function ManagerPage({ onProductsChanged, route, updateRoute } = {}) {
+  const tab = route?.managerTab === "products" ? "products" : "orders";
   const currentUser = getCurrentCustomer();
+
+  const setTab = (nextTab) => {
+    updateRoute?.({ managerTab: nextTab });
+  };
 
   return (
     <div className="admin-page">
@@ -35,7 +38,7 @@ export default function ManagerPage({ onProductsChanged } = {}) {
       </div>
 
       {tab === "orders" ? (
-        <PickerPage />
+        <PickerPage route={route} updateRoute={updateRoute} />
       ) : (
         <ProductManager onProductsChanged={onProductsChanged} />
       )}

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { getCurrentCustomer, logout } from "../api.js";
+import { api, getCurrentCustomer, logout } from "../api.js";
+import { detectLiveLocation, findNearestStoreClient } from "../utils/geolocation.js";
 
 export default function Header({
   location, locations, onLocationChange, store, search, onSearch,
@@ -18,34 +19,31 @@ export default function Header({
     window.location.reload();
   };
 
-  const useMyLocation = () => {
+  const useMyLocation = async () => {
     setGeoError("");
-    if (!navigator.geolocation) {
-      setGeoError("Geolocation is unavailable in this browser. Pick your location on the map.");
-      onOpenMap?.();
-      return;
-    }
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocating(false);
-        onLocationChange({
-          label: "Current location",
-          lat: Number(pos.coords.latitude.toFixed(6)),
-          lng: Number(pos.coords.longitude.toFixed(6))
-        });
-      },
-      (err) => {
-        setLocating(false);
-        const reason =
-          err.code === 1
-            ? "Location permission denied. Pick a spot on the map instead."
-            : "Could not read GPS location. Pick a spot on the map instead.";
-        setGeoError(reason);
-        onOpenMap?.();
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-    );
+    try {
+      const detected = await detectLiveLocation();
+      const nextLoc = { label: detected.label, lat: detected.lat, lng: detected.lng };
+      const stores = await api.darkStores().catch(() => []);
+      const { nearestCovered } = findNearestStoreClient(stores, nextLoc);
+
+      if (nearestCovered || stores.length === 0) {
+        onLocationChange(nextLoc);
+      } else {
+        // Detected coordinates are outside the 3 km dark-store radius; open map centered on user's spot
+        onOpenMap?.(detected);
+      }
+    } catch (err) {
+      setGeoError(
+        err?.code === "PERMISSION_DENIED"
+          ? "Location permission denied. Pick a spot on the map instead."
+          : err?.message || "Could not detect location. Pick a spot on the map instead."
+      );
+      onOpenMap?.();
+    } finally {
+      setLocating(false);
+    }
   };
 
   const isPreset = locations.some((l) => l.label === location.label);

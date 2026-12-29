@@ -4,10 +4,10 @@ import "./DeliveryPage.css";
 
 const ACCEPTABLE_STATUSES = new Set(["PLACED", "PICKING", "PACKED"]);
 
-export default function DeliveryPage() {
+export default function DeliveryPage({ route, updateRoute } = {}) {
   const currentUser = getCurrentCustomer();
   const [riders, setRiders] = useState([]);
-  const [selectedRiderId, setSelectedRiderId] = useState("");
+  const selectedRiderId = route?.riderId || "";
   const [incomingOrders, setIncomingOrders] = useState([]);
   const [deliveries, setDeliveries] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -33,16 +33,16 @@ export default function DeliveryPage() {
       setRiders(riderList);
       setIncomingOrders(waiting);
       setDeliveries(deliveryList);
-      if (riderList.length > 0 && !selectedRiderId) {
+      if (riderList.length > 0 && (!selectedRiderId || !riderList.some((r) => String(r.id) === String(selectedRiderId)))) {
         const available = riderList.find((r) => r.status === "AVAILABLE") || riderList[0];
-        setSelectedRiderId(String(available.id));
+        updateRoute?.({ riderId: String(available.id) }, { replace: true });
       }
     } catch (err) {
       setError(err.message || "Failed to load delivery queue");
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [selectedRiderId]);
+  }, [selectedRiderId, updateRoute]);
 
   useEffect(() => {
     loadAll();
@@ -103,7 +103,7 @@ export default function DeliveryPage() {
           </button>
           <label>
             <span>Rider Profile</span>
-            <select value={selectedRiderId} onChange={(e) => setSelectedRiderId(e.target.value)}>
+            <select value={selectedRiderId} onChange={(e) => updateRoute?.({ riderId: e.target.value })}>
               {riders.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.name} · {r.vehicle} ({r.status})

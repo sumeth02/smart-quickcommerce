@@ -1,34 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import { api } from "../api.js";
-
-const EARTH_RADIUS_KM = 6371;
-const toRad = (deg) => (deg * Math.PI) / 180;
-
-function haversineKm(a, b) {
-  const dLat = toRad(b.lat - a.lat);
-  const dLng = toRad(b.lng - a.lng);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return Math.round(2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h)) * 100) / 100;
-}
-
-function findNearestStoreClient(stores, point) {
-  let nearestAny = null;
-  let nearestCovered = null;
-  for (const store of stores) {
-    if (!store.isOpen) continue;
-    const dist = haversineKm(point, store);
-    if (!nearestAny || dist < nearestAny.distanceKm) {
-      nearestAny = { store, distanceKm: dist };
-    }
-    if (dist <= store.radiusKm && (!nearestCovered || dist < nearestCovered.distanceKm)) {
-      nearestCovered = { store, distanceKm: dist };
-    }
-  }
-  return { nearestCovered, nearestAny };
-}
+import { detectLiveLocation, findNearestStoreClient } from "../utils/geolocation.js";
 
 function makeDivIcon(emoji, className) {
   return L.divIcon({
@@ -52,6 +25,18 @@ export default function LocationMapModal({ initialLocation, presets, onSelectLoc
   const [searching, setSearching] = useState(false);
   const [locating, setLocating] = useState(false);
   const [statusError, setStatusError] = useState("");
+  const [infoMessage, setInfoMessage] = useState(
+    initialLocation?.approximate
+      ? "ℹ️ Using approximate network location (device GPS unavailable) — drag 📍 to fine-tune."
+      : ""
+  );
+
+  useEffect(() => {
+    setDraft(initialLocation);
+    if (initialLocation?.approximate) {
+      setInfoMessage("ℹ️ Using approximate network location (device GPS unavailable) — drag 📍 to fine-tune.");
+    }
+  }, [initialLocation]);
 
   useEffect(() => {
     api.darkStores().then(setStores).catch(() => setStores([]));
@@ -82,6 +67,7 @@ export default function LocationMapModal({ initialLocation, presets, onSelectLoc
 
     const applyPoint = (lat, lng, label) => {
       setStatusError("");
+      setInfoMessage("");
       setDraft({
         label: label || `Pinned (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
         lat: Number(lat.toFixed(6)),
@@ -145,6 +131,7 @@ export default function LocationMapModal({ initialLocation, presets, onSelectLoc
       marker.bindTooltip(`${s.name} (${s.radiusKm} km zone)`, { direction: "top" });
       marker.on("click", () => {
         setStatusError("");
+        setInfoMessage("");
         setDraft({
           label: s.name.replace("Dark Store - ", ""),
           lat: s.lat,
@@ -183,53 +170,35 @@ export default function LocationMapModal({ initialLocation, presets, onSelectLoc
     setDraft({ label: shortLabel || "Selected address", lat, lng });
     setResults([]);
     setStatusError("");
+    setInfoMessage("");
   };
 
-  const handleUseGps = () => {
-    if (!navigator.geolocation) {
-      setStatusError("Geolocation is not supported by your browser. Click the map or search your address.");
-      return;
-    }
+  const handleUseGps = async () => {
     setLocating(true);
     setStatusError("");
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(6));
-        const lng = Number(pos.coords.longitude.toFixed(6));
-        let label = "Current location";
-        try {
-          const rev = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`
-          );
-          if (rev.ok) {
-            const info = await rev.json();
-            const road = info?.address?.road || info?.address?.suburb || info?.address?.city;
-            if (road) label = road;
-          }
-        } catch {
-          /* keep default label */
-        }
-        setDraft({ label, lat, lng });
-        setLocating(false);
-      },
-      (err) => {
-        setLocating(false);
-        if (err.code === 1) {
-          setStatusError("Location permission denied. Allow browser location access or click directly on the map.");
-        } else if (err.code === 3) {
-          setStatusError("GPS request timed out. Try again or pick your street on the map.");
-        } else {
-          setStatusError("Unable to detect your GPS location. Search an address or drop a pin on the map.");
-        }
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
-    );
+    setInfoMessage("");
+    try {
+      const detected = await detectLiveLocation();
+      setDraft({ label: detected.label, lat: detected.lat, lng: detected.lng });
+      if (detected.approximate) {
+        setInfoMessage("ℹ️ Using approximate network location (device GPS unavailable) — drag 📍 to fine-tune.");
+      }
+    } catch (err) {
+      if (err?.code === "PERMISSION_DENIED") {
+        setStatusError("Location permission denied. Allow browser location access or click directly on the map.");
+      } else {
+        setStatusError(err?.message || "Unable to detect live location. Search an address or drop a pin on the map.");
+      }
+    } finally {
+      setLocating(false);
+    }
   };
 
   const snapToNearestStore = () => {
     if (!coverage.nearestAny) return;
     const { store } = coverage.nearestAny;
     setStatusError("");
+    setInfoMessage("");
     setDraft({
       label: store.name.replace("Dark Store - ", ""),
       lat: store.lat,
@@ -278,7 +247,7 @@ export default function LocationMapModal({ initialLocation, presets, onSelectLoc
               key={p.label}
               type="button"
               className={draft.label === p.label ? "chip active" : "chip"}
-              onClick={() => { setStatusError(""); setDraft(p); }}
+              onClick={() => { setStatusError(""); setInfoMessage(""); setDraft(p); }}
             >
               🏬 {p.label}
             </button>
@@ -289,6 +258,7 @@ export default function LocationMapModal({ initialLocation, presets, onSelectLoc
         <p className="map-tip">Tip: Click anywhere on the map or drag 📍 to set your delivery spot. Blue circles show 3 km delivery zones.</p>
 
         {statusError && <p className="map-status error">{statusError}</p>}
+        {!statusError && infoMessage && <p className="map-status info">{infoMessage}</p>}
 
         {stores.length > 0 && (
           coverage.nearestCovered ? (
