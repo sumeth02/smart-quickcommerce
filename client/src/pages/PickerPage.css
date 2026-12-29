@@ -75,7 +75,7 @@
 
 .picker-progress-bar {
   height: 100%;
-  background: linear-gradient(90deg, var(--greenery), var(--brand), var(--pantone));
+  background: linear-gradient(90deg, var(--pantone-6414), var(--brand), var(--pantone));
   transition: width 0.2s ease;
 }
 
@@ -142,9 +142,9 @@
 }
 
 .picker-status-pill.packed {
-  background: var(--greenery-soft);
-  border: 1px solid #c3dcc1;
-  color: var(--greenery-dark);
+  background: var(--pantone-6414-soft);
+  border: 1px solid var(--pantone-6414-border);
+  color: var(--pantone-6414-dark);
 }
 
 .picker-ready-note {
