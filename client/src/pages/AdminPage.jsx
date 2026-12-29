@@ -12,6 +12,7 @@ const ROLE_OPTIONS = [
 
 export default function AdminPage({ onProductsChanged, route, updateRoute } = {}) {
   const tab = route?.adminTab === "products" ? "products" : "users";
+  const userSearch = route?.userSearch || "";
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -91,7 +92,34 @@ export default function AdminPage({ onProductsChanged, route, updateRoute } = {}
         mustChangePassword: Boolean(u.mustChangePassword)
       }
     }));
+    updateRoute?.({ editUserId: u.id });
   };
+
+  // Restore inline user edit row on reload/copy when ?editUser=<id> is in URL
+  useEffect(() => {
+    const targetId = route?.editUserId;
+    if (!targetId || users.length === 0) return;
+    const match = users.find((u) => u.id === targetId);
+    if (!match) {
+      updateRoute?.({ editUserId: null }, { replace: true });
+      return;
+    }
+    setEditingUser((prev) => {
+      if (prev[targetId]) return prev;
+      return {
+        ...prev,
+        [targetId]: {
+          name: match.name || "",
+          email: match.email || "",
+          phone: match.phone || "",
+          address: match.address || "",
+          role: match.role || "customer",
+          password: "",
+          mustChangePassword: Boolean(match.mustChangePassword)
+        }
+      };
+    });
+  }, [route?.editUserId, users, updateRoute]);
 
   const handleCancelEditUser = (userId) => {
     setEditingUser((prev) => {
@@ -99,6 +127,9 @@ export default function AdminPage({ onProductsChanged, route, updateRoute } = {}
       delete copy[userId];
       return copy;
     });
+    if (route?.editUserId === userId) {
+      updateRoute?.({ editUserId: null });
+    }
   };
 
   const handleSaveUser = async (userId) => {
@@ -158,6 +189,16 @@ export default function AdminPage({ onProductsChanged, route, updateRoute } = {}
     }
   };
 
+  const visibleUsers = users.filter((u) => {
+    const q = userSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (u.name || "").toLowerCase().includes(q) ||
+      (u.email || "").toLowerCase().includes(q) ||
+      (u.role || "").toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div className="admin-page">
       <div className="admin-header">
@@ -184,7 +225,19 @@ export default function AdminPage({ onProductsChanged, route, updateRoute } = {}
 
       {tab === "users" ? (
       <section className="admin-section">
-        <h2>Accounts &amp; Role Management ({users.length})</h2>
+        <div className="admin-section-head">
+          <h2>Accounts &amp; Role Management ({visibleUsers.length}{visibleUsers.length !== users.length ? ` / ${users.length}` : ""})</h2>
+          <div className="admin-filter-row">
+            <input
+              type="search"
+              className="admin-filter-input"
+              placeholder="Search name, email, or role…"
+              value={userSearch}
+              onChange={(e) => updateRoute?.({ userSearch: e.target.value }, { replace: true, debounce: true })}
+              aria-label="Search accounts"
+            />
+          </div>
+        </div>
         {error && <div className="admin-msg error">{error}</div>}
         {success && <div className="admin-msg success">{success}</div>}
 
@@ -300,7 +353,7 @@ export default function AdminPage({ onProductsChanged, route, updateRoute } = {}
                 </tr>
               </thead>
               <tbody>
-                {users.map((u) => {
+                {visibleUsers.map((u) => {
                   const isEditingThisUser = Boolean(editingUser[u.id]);
                   const draft = editingUser[u.id];
                   const rowIsOwner = Boolean(u.isOwner || u.email === "contact@josephrayar.me");
@@ -478,7 +531,7 @@ export default function AdminPage({ onProductsChanged, route, updateRoute } = {}
         )}
       </section>
       ) : (
-      <ProductManager onProductsChanged={onProductsChanged} />
+      <ProductManager onProductsChanged={onProductsChanged} route={route} updateRoute={updateRoute} />
       )}
     </div>
   );

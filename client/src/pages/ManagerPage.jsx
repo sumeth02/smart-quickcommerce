@@ -40,7 +40,7 @@ export default function ManagerPage({ onProductsChanged, route, updateRoute } = 
       {tab === "orders" ? (
         <PickerPage route={route} updateRoute={updateRoute} />
       ) : (
-        <ProductManager onProductsChanged={onProductsChanged} />
+        <ProductManager onProductsChanged={onProductsChanged} route={route} updateRoute={updateRoute} />
       )}
     </div>
   );

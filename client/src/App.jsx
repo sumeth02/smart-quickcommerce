@@ -318,7 +318,49 @@ export default function App() {
 
   const openMap = (draftLoc) => {
     setMapDraft(draftLoc || null);
-    setShopState({ mapOpen: true, cartOpen: false, trackingId: null });
+    setShopState({
+      mapOpen: true,
+      cartOpen: false,
+      trackingId: null,
+      draft: draftLoc
+        ? {
+            label: draftLoc.label,
+            lat: draftLoc.lat,
+            lng: draftLoc.lng,
+            ...(draftLoc.approximate ? { approximate: true } : {})
+          }
+        : null
+    });
+  };
+
+  const confirmMapLocation = (picked) => {
+    const cleanLoc = { label: picked.label, lat: picked.lat, lng: picked.lng };
+    setMapDraft(null);
+    setStoredLocation(cleanLoc);
+    try {
+      localStorage.setItem("sqgs.location", JSON.stringify(cleanLoc));
+    } catch {
+      /* ignore storage errors */
+    }
+    updateRoute({
+      view: "shop",
+      loc: cleanLoc,
+      mapOpen: false,
+      mapQ: "",
+      mapSearch: false,
+      draft: null
+    });
+  };
+
+  const closeMap = () => {
+    setMapDraft(null);
+    updateRoute({
+      view: "shop",
+      mapOpen: false,
+      mapQ: "",
+      mapSearch: false,
+      draft: null
+    });
   };
 
   return (
@@ -329,7 +371,7 @@ export default function App() {
         onLocationChange={setLocation}
         store={catalog?.store}
         search={search}
-        onSearch={(val) => setShopState({ search: val }, { replace: true })}
+        onSearch={(val) => setShopState({ search: val }, { replace: true, debounce: true })}
         cartCount={cartCount}
         cartTotal={cartTotal}
         user={currentUser}
@@ -420,6 +462,8 @@ export default function App() {
           store={catalog.store}
           location={location}
           customerId={customerId}
+          paymentMethod={route.pay}
+          onPaymentMethodChange={(pay) => updateRoute({ pay })}
           onChange={changeQty}
           onClose={() => setShopState({ cartOpen: false })}
           onOrderPlaced={onOrderPlaced}
@@ -444,16 +488,12 @@ export default function App() {
       )}
       {mapOpen && (
         <LocationMapModal
-          initialLocation={mapDraft || location}
+          initialLocation={mapDraft || route.draft || location}
           presets={LOCATIONS}
-          onSelectLocation={(picked) => {
-            setMapDraft(null);
-            setLocation(picked);
-          }}
-          onClose={() => {
-            setMapDraft(null);
-            setShopState({ mapOpen: false });
-          }}
+          route={route}
+          updateRoute={updateRoute}
+          onSelectLocation={confirmMapLocation}
+          onClose={closeMap}
         />
       )}
       <Footer />
