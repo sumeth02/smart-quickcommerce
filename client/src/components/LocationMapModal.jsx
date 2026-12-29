@@ -350,7 +350,7 @@ export default function LocationMapModal({
           <input
             ref={searchInputRef}
             type="search"
-            placeholder="Enter your street or neighborhood (e.g. Rue de Rivoli, Paris)…"
+            placeholder="Search street or neighborhood (e.g. Rue de Rivoli)…"
             value={query}
             onChange={(e) => handleQueryChange(e.target.value)}
           />

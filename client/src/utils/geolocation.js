@@ -114,9 +114,9 @@ export async function detectLiveLocation() {
     throw err;
   }
 
-  // Initiate the first geolocation call synchronously inside the click handler (before any await)
+  // Initiate the exact 1e48392 geolocation call synchronously inside the click handler (before any await)
   let firstPromise = requestBrowserPosition({
-    enableHighAccuracy: false,
+    enableHighAccuracy: true,
     timeout: 10000,
     maximumAge: 60000
   });
@@ -145,13 +145,13 @@ export async function detectLiveLocation() {
     throw denied;
   }
 
-  // Second attempt with high accuracy when permission isn't explicitly denied
+  // Fallback attempt with standard network/Wi-Fi accuracy when permission isn't explicitly denied
   try {
     return await resolvePosition(
       requestBrowserPosition({
-        enableHighAccuracy: true,
+        enableHighAccuracy: false,
         timeout: 12000,
-        maximumAge: 0
+        maximumAge: 300000
       })
     );
   } catch (retryErr) {
