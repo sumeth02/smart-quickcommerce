@@ -42,6 +42,14 @@ async function getBrowserPermissionState() {
   }
 }
 
+async function isBraveBrowser() {
+  try {
+    return Boolean(navigator?.brave && (await navigator.brave.isBrave()));
+  } catch {
+    return false;
+  }
+}
+
 function isUserDeniedError(err, permState) {
   if (err?.code !== 1) return false;
   if (permState === "denied") return true;
@@ -79,7 +87,8 @@ export async function reverseGeocode(lat, lng) {
 
 /**
  * Resolve the user's real device location using the browser Geolocation API.
- * Never falls back to inaccurate ISP/IP geolocation (which can place users 15–50 km away).
+ * Retries both high-accuracy and standard-accuracy modes when permission is granted,
+ * never jumps to an inaccurate ISP/IP city, and reports the actual browser diagnostic.
  */
 export async function detectLiveLocation() {
   if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -89,9 +98,11 @@ export async function detectLiveLocation() {
   }
 
   let lastError = null;
+  let lastPermState = await getBrowserPermissionState();
+
   const attempts = [
-    { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 },
-    { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 }
+    { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
   ];
 
   for (const options of attempts) {
@@ -103,25 +114,36 @@ export async function detectLiveLocation() {
       return { lat, lng, label };
     } catch (err) {
       lastError = err;
-      const permState = await getBrowserPermissionState();
+      lastPermState = await getBrowserPermissionState();
+      console.warn("[geolocation]", {
+        enableHighAccuracy: options.enableHighAccuracy,
+        code: err?.code,
+        message: err?.message,
+        permission: lastPermState
+      });
 
-      if (isUserDeniedError(err, permState)) {
+      if (isUserDeniedError(err, lastPermState)) {
         const denied = new Error(
           "Location access is blocked in your browser. Allow it in site settings, or search your address above."
         );
         denied.code = "PERMISSION_DENIED";
         throw denied;
       }
-
-      if (err?.code === 1) {
-        // Browser site permission is allowed, so code 1 came from the OS blocking location access.
-        const osErr = new Error(
-          "Your device's Location Service is turned off. Enable it in system settings, or search your address above."
-        );
-        osErr.code = "OS_BLOCKED";
-        throw osErr;
-      }
+      // Continue to the next accuracy mode even if code === 1 while permission === "granted"
     }
+  }
+
+  const rawDetail = lastError?.message ? ` (${lastError.message})` : "";
+
+  if (lastError?.code === 1) {
+    const brave = await isBraveBrowser();
+    const err = new Error(
+      brave
+        ? `Brave could not retrieve your device location even though permission is allowed. Disable Brave Shields for this site or test in Chrome/Edge, or search your address above.${rawDetail}`
+        : `Your browser could not retrieve your location even though site permission is allowed. Search your address or click on the map.${rawDetail}`
+    );
+    err.code = "BROWSER_BLOCKED";
+    throw err;
   }
 
   if (lastError?.code === 3) {
@@ -133,7 +155,7 @@ export async function detectLiveLocation() {
   }
 
   const unavailableErr = new Error(
-    "Your device could not determine your location right now. Search your address or click on the map."
+    `Your device could not determine your location right now. Search your address or click on the map.${rawDetail}`
   );
   unavailableErr.code = "UNAVAILABLE";
   throw unavailableErr;
