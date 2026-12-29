@@ -32,6 +32,23 @@ function requestBrowserPosition(options) {
   });
 }
 
+async function getBrowserPermissionState() {
+  try {
+    if (typeof navigator === "undefined" || !navigator.permissions?.query) return null;
+    const status = await navigator.permissions.query({ name: "geolocation" });
+    return status?.state || null; // "granted" | "prompt" | "denied"
+  } catch {
+    return null;
+  }
+}
+
+function isUserDeniedError(err, permState) {
+  if (err?.code !== 1) return false;
+  if (permState === "denied") return true;
+  if (permState === "granted") return false;
+  return /user denied/i.test(err?.message || "");
+}
+
 async function fetchJsonWithTimeout(url, timeoutMs = 4500) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -60,139 +77,64 @@ export async function reverseGeocode(lat, lng) {
   }
 }
 
-async function fetchApproximateIpLocation() {
-  const providers = [
-    async () => {
-      const data = await fetchJsonWithTimeout("https://get.geojs.io/v1/ip/geo.json", 4500);
-      const lat = Number(data?.latitude);
-      const lng = Number(data?.longitude);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error("Invalid geojs response");
-      return {
-        lat: Number(lat.toFixed(6)),
-        lng: Number(lng.toFixed(6)),
-        label: data?.city ? `${data.city} (approx.)` : "Current area (approx.)",
-        approximate: true
-      };
-    },
-    async () => {
-      const data = await fetchJsonWithTimeout("https://ipapi.co/json/", 4500);
-      const lat = Number(data?.latitude);
-      const lng = Number(data?.longitude);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) throw new Error("Invalid ipapi response");
-      return {
-        lat: Number(lat.toFixed(6)),
-        lng: Number(lng.toFixed(6)),
-        label: data?.city ? `${data.city} (approx.)` : "Current area (approx.)",
-        approximate: true
-      };
-    }
-  ];
-
-  for (const load of providers) {
-    try {
-      return await load();
-    } catch {
-      /* try next provider */
-    }
-  }
-  return null;
-}
-
-async function getBrowserPermissionState() {
-  try {
-    if (typeof navigator === "undefined" || !navigator.permissions?.query) return null;
-    const status = await navigator.permissions.query({ name: "geolocation" });
-    return status?.state || null; // "granted" | "prompt" | "denied"
-  } catch {
-    return null;
-  }
-}
-
-function isUserDeniedError(err, permState) {
-  if (err?.code !== 1) return false;
-  if (permState === "denied") return true;
-  if (permState === "granted") return false; // OS-level block (e.g. Windows Location Services off)
-  return /user denied/i.test(err?.message || "");
-}
-
 /**
- * Resolve the user's live coordinates reliably:
- * 1. Try high-accuracy browser GPS/Wi-Fi.
- * 2. If unavailable or timed out (common on desktops/laptops even when permitted),
- *    retry with standard accuracy (`enableHighAccuracy: false`).
- * 3. If the browser site permission IS granted yet the OS returns code 1
- *    (Windows/macOS system Location Services turned off) or returns unavailable/timeout,
- *    fall back to approximate HTTPS IP geolocation instead of falsely reporting denied.
+ * Resolve the user's real device location using the browser Geolocation API.
+ * Never falls back to inaccurate ISP/IP geolocation (which can place users 15–50 km away).
  */
 export async function detectLiveLocation() {
-  let lastError = null;
-  let osBlocked = false;
+  if (typeof navigator === "undefined" || !navigator.geolocation) {
+    const err = new Error("Geolocation is not supported in this browser. Search your address or click on the map.");
+    err.code = "UNAVAILABLE";
+    throw err;
+  }
 
-  if (typeof navigator !== "undefined" && navigator.geolocation) {
+  let lastError = null;
+  const attempts = [
+    { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 },
+    { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 }
+  ];
+
+  for (const options of attempts) {
     try {
-      const pos = await requestBrowserPosition({
-        enableHighAccuracy: true,
-        timeout: 5000,
-        maximumAge: 60000
-      });
+      const pos = await requestBrowserPosition(options);
       const lat = Number(pos.coords.latitude.toFixed(6));
       const lng = Number(pos.coords.longitude.toFixed(6));
       const label = await reverseGeocode(lat, lng);
-      return { lat, lng, label, approximate: false };
+      return { lat, lng, label };
     } catch (err) {
       lastError = err;
       const permState = await getBrowserPermissionState();
 
       if (isUserDeniedError(err, permState)) {
-        const denied = new Error("Location permission denied in browser settings.");
+        const denied = new Error(
+          "Location access is blocked in your browser. Allow it in site settings, or search your address above."
+        );
         denied.code = "PERMISSION_DENIED";
         throw denied;
       }
 
       if (err?.code === 1) {
-        // Site permission is allowed, so code 1 came from the OS/system location service.
-        osBlocked = true;
-      } else {
-        // Desktop browsers often fail high-accuracy lookup even with permission granted;
-        // retry with standard network/Wi-Fi accuracy.
-        try {
-          const pos = await requestBrowserPosition({
-            enableHighAccuracy: false,
-            timeout: 10000,
-            maximumAge: 300000
-          });
-          const lat = Number(pos.coords.latitude.toFixed(6));
-          const lng = Number(pos.coords.longitude.toFixed(6));
-          const label = await reverseGeocode(lat, lng);
-          return { lat, lng, label, approximate: false };
-        } catch (retryErr) {
-          lastError = retryErr;
-          const retryPermState = await getBrowserPermissionState();
-          if (isUserDeniedError(retryErr, retryPermState)) {
-            const denied = new Error("Location permission denied in browser settings.");
-            denied.code = "PERMISSION_DENIED";
-            throw denied;
-          }
-          if (retryErr?.code === 1) osBlocked = true;
-        }
+        // Browser site permission is allowed, so code 1 came from the OS blocking location access.
+        const osErr = new Error(
+          "Your device's Location Service is turned off. Enable it in system settings, or search your address above."
+        );
+        osErr.code = "OS_BLOCKED";
+        throw osErr;
       }
     }
   }
 
-  // Site permission wasn't denied, yet OS location service returned blocked/unavailable/timeout:
-  // use IP-based geolocation so the user still gets a working live location fix.
-  const ipFallback = await fetchApproximateIpLocation();
-  if (ipFallback) {
-    return osBlocked ? { ...ipFallback, osBlocked: true } : ipFallback;
+  if (lastError?.code === 3) {
+    const timeoutErr = new Error(
+      "Could not get your location in time. Try again, search your address, or click on the map."
+    );
+    timeoutErr.code = "TIMEOUT";
+    throw timeoutErr;
   }
 
-  const failure = new Error(
-    osBlocked
-      ? "Device/OS location service is turned off even though browser access is allowed. Enable Location Services in your system settings, or search an address / click on the map."
-      : lastError?.code === 3
-        ? "Location request timed out. Search an address or click on the map."
-        : "Unable to detect live location automatically. Search an address or drop a pin on the map."
+  const unavailableErr = new Error(
+    "Your device could not determine your location right now. Search your address or click on the map."
   );
-  failure.code = osBlocked ? "OS_BLOCKED" : lastError?.code === 3 ? "TIMEOUT" : "UNAVAILABLE";
-  throw failure;
+  unavailableErr.code = "UNAVAILABLE";
+  throw unavailableErr;
 }

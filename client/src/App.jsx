@@ -85,34 +85,25 @@ export default function App() {
   const { route, navigate, updateRoute } = useRoute();
   const { view, category, search, cartOpen, mapOpen, trackingId } = route;
 
-  const [storedLocation, setStoredLocation] = useState(getStoredLocation);
-  const location = route.loc || storedLocation;
+  const [location, setLocationState] = useState(() => route.legacyLoc || getStoredLocation());
   const [mapDraft, setMapDraft] = useState(null);
 
-  const setLocation = useCallback(
-    (nextLoc) => {
-      if (!nextLoc) return;
-      setStoredLocation(nextLoc);
-      try {
-        localStorage.setItem("sqgs.location", JSON.stringify(nextLoc));
-      } catch {
-        /* ignore storage errors */
-      }
-      updateRoute({ loc: nextLoc });
-    },
-    [updateRoute]
-  );
-
-  // Sync URL-shared location to localStorage on load or browser history traversal
-  useEffect(() => {
-    if (!route.loc) return;
-    setStoredLocation(route.loc);
+  const setLocation = useCallback((nextLoc) => {
+    if (!nextLoc) return;
+    const cleanLoc = { label: nextLoc.label, lat: nextLoc.lat, lng: nextLoc.lng };
+    setLocationState(cleanLoc);
     try {
-      localStorage.setItem("sqgs.location", JSON.stringify(route.loc));
+      localStorage.setItem("sqgs.location", JSON.stringify(cleanLoc));
     } catch {
       /* ignore storage errors */
     }
-  }, [route.loc]);
+  }, []);
+
+  // Persist any legacy ?loc=...&lat=...&lng=... link into localStorage once
+  useEffect(() => {
+    if (!route.legacyLoc) return;
+    setLocation(route.legacyLoc);
+  }, [route.legacyLoc, setLocation]);
 
   const [catalog, setCatalog] = useState(null);
   const [catalogError, setCatalogError] = useState("");
@@ -322,33 +313,17 @@ export default function App() {
       mapOpen: true,
       cartOpen: false,
       trackingId: null,
-      draft: draftLoc
-        ? {
-            label: draftLoc.label,
-            lat: draftLoc.lat,
-            lng: draftLoc.lng,
-            ...(draftLoc.approximate ? { approximate: true } : {})
-          }
-        : null
+      mapQ: ""
     });
   };
 
   const confirmMapLocation = (picked) => {
-    const cleanLoc = { label: picked.label, lat: picked.lat, lng: picked.lng };
     setMapDraft(null);
-    setStoredLocation(cleanLoc);
-    try {
-      localStorage.setItem("sqgs.location", JSON.stringify(cleanLoc));
-    } catch {
-      /* ignore storage errors */
-    }
+    setLocation(picked);
     updateRoute({
       view: "shop",
-      loc: cleanLoc,
       mapOpen: false,
-      mapQ: "",
-      mapSearch: false,
-      draft: null
+      mapQ: ""
     });
   };
 
@@ -357,9 +332,7 @@ export default function App() {
     updateRoute({
       view: "shop",
       mapOpen: false,
-      mapQ: "",
-      mapSearch: false,
-      draft: null
+      mapQ: ""
     });
   };
 
@@ -488,7 +461,7 @@ export default function App() {
       )}
       {mapOpen && (
         <LocationMapModal
-          initialLocation={mapDraft || route.draft || location}
+          initialLocation={mapDraft || location}
           presets={LOCATIONS}
           route={route}
           updateRoute={updateRoute}
