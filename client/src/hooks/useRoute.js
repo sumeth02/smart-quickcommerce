@@ -45,23 +45,19 @@ function parsePositiveInt(raw) {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
-function parseCoords(params, latKey, lngKey, labelKey, approxKey) {
-  if (!params.has(latKey) || !params.has(lngKey)) return null;
-  const lat = Number(params.get(latKey));
-  const lng = Number(params.get(lngKey));
+function readLegacyLocFromParams(params) {
+  if (!params.has("lat") || !params.has("lng")) return null;
+  const lat = Number(params.get("lat"));
+  const lng = Number(params.get("lng"));
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
     return null;
   }
-  const rawLabel = params.get(labelKey);
-  const out = {
+  const rawLabel = params.get("loc");
+  return {
     label: rawLabel && rawLabel.trim() ? rawLabel.trim() : `Pinned (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
     lat: Number(lat.toFixed(6)),
     lng: Number(lng.toFixed(6))
   };
-  if (approxKey && params.get(approxKey) === "1") {
-    out.approximate = true;
-  }
-  return out;
 }
 
 function readRouteFromLocation() {
@@ -85,38 +81,51 @@ function readRouteFromLocation() {
 
   const tabParam = params.get("tab");
   const rawPay = params.get("pay");
-  const rawDeliveryTab = params.get("dtab");
+  const rawDeliveryTab = params.get("tab") || params.get("dtab");
+  const qParam = params.get("q") || "";
+  const mapOpen = Boolean(base.mapOpen || params.get("map") === "open");
+  const cartOpen = Boolean(base.cartOpen || params.get("cart") === "open");
+
+  const managerTab = base.managerTab || (tabParam === "products" ? "products" : "orders");
+  const adminTab = base.adminTab || (tabParam === "products" ? "products" : "users");
 
   return {
     view,
-    category: params.get("category") || "All",
-    search: params.get("q") || "",
-    cartOpen: Boolean(base.cartOpen || params.get("cart") === "open"),
-    mapOpen: Boolean(base.mapOpen || params.get("map") === "open"),
+    category: view === "shop" ? (params.get("category") || "All") : "All",
+    search: view === "shop" && !mapOpen ? qParam : "",
+    cartOpen,
+    mapOpen,
     trackingId,
-    loc: parseCoords(params, "lat", "lng", "loc"),
+    legacyLoc: readLegacyLocFromParams(params),
     pay: PAYMENT_METHODS.has(rawPay) ? rawPay : "card",
-    mapQ: params.get("mapQ") || "",
-    mapSearch: params.get("mapSearch") === "1",
-    draft: parseCoords(params, "draftLat", "draftLng", "draftLabel", "draftApprox"),
-    managerTab: base.managerTab || (tabParam === "products" ? "products" : "orders"),
+    mapQ: view === "shop" && mapOpen ? (params.get("mapQ") || qParam) : "",
+    managerTab,
     storeFilter: params.get("store") || "all",
     packOrderId: parsePositiveInt(params.get("pack")),
-    adminTab: base.adminTab || (tabParam === "products" ? "products" : "users"),
-    userSearch: params.get("usearch") || "",
-    editUserId: parsePositiveInt(params.get("editUser")),
-    prodSearch: params.get("psearch") || "",
-    prodCategory: params.get("pcat") || "All",
-    editProductId: parsePositiveInt(params.get("editProduct")),
-    riderId: params.get("rider") || "",
-    deliveryTab: DELIVERY_TABS.has(rawDeliveryTab) ? rawDeliveryTab : "all"
+    adminTab,
+    userSearch: view === "admin" && adminTab === "users" ? (params.get("usearch") || qParam) : "",
+    editUserId: view === "admin" && adminTab === "users" ? parsePositiveInt(params.get("edit") || params.get("editUser")) : null,
+    prodSearch:
+      (view === "manager" && managerTab === "products") || (view === "admin" && adminTab === "products")
+        ? (params.get("psearch") || qParam)
+        : "",
+    prodCategory:
+      (view === "manager" && managerTab === "products") || (view === "admin" && adminTab === "products")
+        ? (params.get("category") || params.get("pcat") || "All")
+        : "All",
+    editProductId:
+      (view === "manager" && managerTab === "products") || (view === "admin" && adminTab === "products")
+        ? parsePositiveInt(params.get("edit") || params.get("editProduct"))
+        : null,
+    riderId: view === "delivery" ? (params.get("rider") || "") : "",
+    deliveryTab: view === "delivery" && DELIVERY_TABS.has(rawDeliveryTab) ? rawDeliveryTab : "all"
   };
 }
 
 function appendProductManagerParams(params, state) {
-  if (state.prodSearch && state.prodSearch.trim()) params.set("psearch", state.prodSearch);
-  if (state.prodCategory && state.prodCategory !== "All") params.set("pcat", state.prodCategory);
-  if (state.editProductId) params.set("editProduct", String(state.editProductId));
+  if (state.prodSearch && state.prodSearch.trim()) params.set("q", state.prodSearch);
+  if (state.prodCategory && state.prodCategory !== "All") params.set("category", state.prodCategory);
+  if (state.editProductId) params.set("edit", String(state.editProductId));
 }
 
 function buildUrl(state) {
@@ -127,11 +136,8 @@ function buildUrl(state) {
     cartOpen = false,
     mapOpen = false,
     trackingId = null,
-    loc = null,
     pay = "card",
     mapQ = "",
-    mapSearch = false,
-    draft = null,
     managerTab = "orders",
     storeFilter = "all",
     packOrderId = null,
@@ -149,8 +155,8 @@ function buildUrl(state) {
 
   if (view === "delivery") {
     const params = new URLSearchParams();
+    if (deliveryTab && deliveryTab !== "all") params.set("tab", deliveryTab);
     if (riderId) params.set("rider", String(riderId));
-    if (deliveryTab && deliveryTab !== "all") params.set("dtab", deliveryTab);
     const qs = params.toString();
     return qs ? `/delivery?${qs}` : "/delivery";
   }
@@ -174,46 +180,36 @@ function buildUrl(state) {
     if (adminTab === "products") {
       appendProductManagerParams(params, state);
     } else {
-      if (userSearch && userSearch.trim()) params.set("usearch", userSearch);
-      if (editUserId) params.set("editUser", String(editUserId));
+      if (userSearch && userSearch.trim()) params.set("q", userSearch);
+      if (editUserId) params.set("edit", String(editUserId));
     }
     const qs = params.toString();
     return qs ? `${path}?${qs}` : path;
   }
 
-  // Shop view
-  let basePath = "/";
-  if (trackingId === "list") basePath = "/orders";
-  else if (trackingId) basePath = `/orders/${trackingId}`;
-  else if (cartOpen) basePath = "/cart";
-  else if (mapOpen) basePath = "/map";
+  // Shop view — clean homepage URL `/` with no location coordinate clutter
+  if (trackingId === "list") return "/orders";
+  if (trackingId) return `/orders/${trackingId}`;
+
+  if (cartOpen) {
+    const params = new URLSearchParams();
+    if (pay && pay !== "card" && PAYMENT_METHODS.has(pay)) params.set("pay", pay);
+    const qs = params.toString();
+    return qs ? `/cart?${qs}` : "/cart";
+  }
+
+  if (mapOpen) {
+    const params = new URLSearchParams();
+    if (mapQ && mapQ.trim()) params.set("q", mapQ.trim());
+    const qs = params.toString();
+    return qs ? `/map?${qs}` : "/map";
+  }
 
   const params = new URLSearchParams();
   if (category && category !== "All") params.set("category", category);
   if (search && search.trim()) params.set("q", search);
-  if (loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng)) {
-    params.set("loc", loc.label || "Selected location");
-    params.set("lat", String(loc.lat));
-    params.set("lng", String(loc.lng));
-  }
-  if (cartOpen && !trackingId && pay && pay !== "card" && PAYMENT_METHODS.has(pay)) {
-    params.set("pay", pay);
-  }
-  if (mapOpen && !trackingId && !cartOpen) {
-    if (mapQ && mapQ.trim()) {
-      params.set("mapQ", mapQ);
-      if (mapSearch) params.set("mapSearch", "1");
-    }
-    if (draft && Number.isFinite(draft.lat) && Number.isFinite(draft.lng)) {
-      params.set("draftLabel", draft.label || "Selected location");
-      params.set("draftLat", String(draft.lat));
-      params.set("draftLng", String(draft.lng));
-      if (draft.approximate) params.set("draftApprox", "1");
-    }
-  }
-
   const qs = params.toString();
-  return qs ? `${basePath}?${qs}` : basePath;
+  return qs ? `/?${qs}` : "/";
 }
 
 function writeHistory(url, replace) {
@@ -242,6 +238,13 @@ export default function useRoute() {
     if (pendingUrlRef.current) {
       writeHistory(pendingUrlRef.current, true);
       pendingUrlRef.current = null;
+    }
+  }, []);
+
+  // Immediately clean up any legacy ?loc=...&lat=...&lng=... query strings on load
+  useEffect(() => {
+    if (window.location.search.includes("lat=") || window.location.search.includes("draftLat=")) {
+      writeHistory(buildUrl(routeRef.current), true);
     }
   }, []);
 
@@ -335,9 +338,7 @@ export default function useRoute() {
         cartOpen: nextView === "shop" ? Boolean(rest.cartOpen ?? false) : false,
         mapOpen: nextView === "shop" ? Boolean(rest.mapOpen ?? false) : false,
         trackingId: nextView === "shop" ? (rest.trackingId ?? null) : null,
-        mapQ: nextView === "shop" && rest.mapOpen ? (rest.mapQ ?? prev.mapQ ?? "") : "",
-        mapSearch: nextView === "shop" && rest.mapOpen ? Boolean(rest.mapSearch ?? prev.mapSearch ?? false) : false,
-        draft: nextView === "shop" && rest.mapOpen ? (rest.draft ?? prev.draft ?? null) : null
+        mapQ: nextView === "shop" && rest.mapOpen ? (rest.mapQ ?? prev.mapQ ?? "") : ""
       };
       commit(nextState, { replace, debounce });
     },

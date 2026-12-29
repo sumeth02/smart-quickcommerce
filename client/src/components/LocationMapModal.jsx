@@ -3,6 +3,29 @@ import L from "leaflet";
 import { api } from "../api.js";
 import { detectLiveLocation, findNearestStoreClient } from "../utils/geolocation.js";
 
+const DRAFT_STORAGE_KEY = "sqgs.mapDraft";
+
+function readSavedDraft() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(DRAFT_STORAGE_KEY) || "null");
+    if (saved && typeof saved.label === "string" && Number.isFinite(saved.lat) && Number.isFinite(saved.lng)) {
+      return saved;
+    }
+  } catch {
+    /* ignore storage errors */
+  }
+  return null;
+}
+
+function saveDraft(draft) {
+  try {
+    if (draft) sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+    else sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+  } catch {
+    /* ignore storage errors */
+  }
+}
+
 function makeDivIcon(emoji, className) {
   return L.divIcon({
     html: `<span class="map-pin-inner">${emoji}</span>`,
@@ -11,11 +34,6 @@ function makeDivIcon(emoji, className) {
     iconAnchor: [17, 17]
   });
 }
-
-const APPROX_MSG =
-  "ℹ️ Using approximate network location (device/OS location unavailable or off) — drag 📍 to fine-tune.";
-const OS_BLOCKED_MSG =
-  "ℹ️ Using approximate network location because your OS/device Location Service is turned off — drag 📍 to fine-tune.";
 
 export default function LocationMapModal({
   initialLocation,
@@ -33,42 +51,31 @@ export default function LocationMapModal({
   const lastFetchedQueryRef = useRef("");
 
   const [stores, setStores] = useState([]);
-  const [draft, setDraft] = useState(() => route?.draft || initialLocation);
+  const [draft, setDraft] = useState(() => readSavedDraft() || initialLocation);
   const query = route?.mapQ ?? "";
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [locating, setLocating] = useState(false);
   const [statusError, setStatusError] = useState("");
-  const [infoMessage, setInfoMessage] = useState(
-    (route?.draft || initialLocation)?.approximate ? APPROX_MSG : ""
+
+  const commitDraft = useCallback((nextDraft) => {
+    setDraft(nextDraft);
+    saveDraft(nextDraft);
+  }, []);
+
+  const prevInitialKeyRef = useRef(
+    initialLocation ? `${initialLocation.lat},${initialLocation.lng},${initialLocation.label}` : ""
   );
 
-  const commitDraft = useCallback(
-    (nextDraft, { replace = false } = {}) => {
-      setDraft(nextDraft);
-      updateRoute?.({ draft: nextDraft }, { replace });
-    },
-    [updateRoute]
-  );
-
-  // Sync draft when browser Back/Forward changes URL draft or parent passes a new initialLocation
   useEffect(() => {
-    const next = route?.draft || initialLocation;
-    if (!next) return;
-    setDraft((prev) => {
-      if (
-        prev &&
-        prev.lat === next.lat &&
-        prev.lng === next.lng &&
-        prev.label === next.label &&
-        Boolean(prev.approximate) === Boolean(next.approximate)
-      ) {
-        return prev;
-      }
-      return next;
-    });
-    if (next.approximate) setInfoMessage(APPROX_MSG);
-  }, [route?.draft, initialLocation]);
+    if (!initialLocation) return;
+    const key = `${initialLocation.lat},${initialLocation.lng},${initialLocation.label}`;
+    if (key !== prevInitialKeyRef.current) {
+      prevInitialKeyRef.current = key;
+      setDraft(initialLocation);
+      saveDraft(initialLocation);
+    }
+  }, [initialLocation]);
 
   useEffect(() => {
     api.darkStores().then(setStores).catch(() => setStores([]));
@@ -116,18 +123,18 @@ export default function LocationMapModal({
 
   useEffect(() => () => searchAbortRef.current?.abort(), []);
 
-  // Automatically restore search results on reload or Back/Forward when ?mapQ=...&mapSearch=1 is present
+  // Automatically restore search results on reload when /map?q=... is in the URL
   useEffect(() => {
     const trimmed = (route?.mapQ || "").trim();
-    if (route?.mapSearch && trimmed) {
+    if (trimmed) {
       if (lastFetchedQueryRef.current !== trimmed) {
         runSearch(trimmed);
       }
-    } else if (!trimmed) {
+    } else {
       lastFetchedQueryRef.current = "";
       setResults([]);
     }
-  }, [route?.mapSearch, route?.mapQ, runSearch]);
+  }, [route?.mapQ, runSearch]);
 
   const coverage = useMemo(() => findNearestStoreClient(stores, draft), [stores, draft]);
 
@@ -135,7 +142,7 @@ export default function LocationMapModal({
   useEffect(() => {
     if (!mapElRef.current || mapRef.current) return undefined;
 
-    const startPoint = route?.draft || initialLocation;
+    const startPoint = readSavedDraft() || initialLocation;
     const map = L.map(mapElRef.current, {
       center: [startPoint.lat, startPoint.lng],
       zoom: 13,
@@ -155,7 +162,6 @@ export default function LocationMapModal({
 
     const applyPoint = (lat, lng, label) => {
       setStatusError("");
-      setInfoMessage("");
       commitDraft({
         label: label || `Pinned (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
         lat: Number(lat.toFixed(6)),
@@ -176,7 +182,6 @@ export default function LocationMapModal({
     pinRef.current = pin;
     storeLayerRef.current = storeLayer;
 
-    // Ensure Leaflet renders full container dimensions inside the modal
     setTimeout(() => map.invalidateSize(), 120);
 
     return () => {
@@ -219,7 +224,6 @@ export default function LocationMapModal({
       marker.bindTooltip(`${s.name} (${s.radiusKm} km zone)`, { direction: "top" });
       marker.on("click", () => {
         setStatusError("");
-        setInfoMessage("");
         commitDraft({
           label: s.name.replace("Dark Store - ", ""),
           lat: s.lat,
@@ -235,14 +239,14 @@ export default function LocationMapModal({
       setResults([]);
       lastFetchedQueryRef.current = "";
     }
-    updateRoute?.({ mapQ: val, mapSearch: false }, { replace: true, debounce: true });
+    updateRoute?.({ mapQ: val }, { replace: true, debounce: true });
   };
 
   const handleSearch = async (e) => {
     e.preventDefault();
     const trimmed = query.trim();
     if (!trimmed) return;
-    updateRoute?.({ mapQ: trimmed, mapSearch: true });
+    updateRoute?.({ mapQ: trimmed });
     await runSearch(trimmed);
   };
 
@@ -251,36 +255,23 @@ export default function LocationMapModal({
     const lng = Number(item.lon);
     const shortLabel = item.display_name.split(",").slice(0, 2).join(", ").trim();
     const nextDraft = { label: shortLabel || "Selected address", lat, lng };
-    setDraft(nextDraft);
+    commitDraft(nextDraft);
     setResults([]);
     setStatusError("");
-    setInfoMessage("");
-    lastFetchedQueryRef.current = "";
-    updateRoute?.({ draft: nextDraft, mapQ: shortLabel, mapSearch: false });
+    lastFetchedQueryRef.current = shortLabel;
+    updateRoute?.({ mapQ: "" }, { replace: true });
   };
 
   const handleUseGps = async () => {
     setLocating(true);
     setStatusError("");
-    setInfoMessage("");
     try {
       const detected = await detectLiveLocation();
-      const nextDraft = {
-        label: detected.label,
-        lat: detected.lat,
-        lng: detected.lng,
-        ...(detected.approximate ? { approximate: true } : {})
-      };
-      commitDraft(nextDraft);
-      if (detected.approximate) {
-        setInfoMessage(detected.osBlocked ? OS_BLOCKED_MSG : APPROX_MSG);
-      }
+      commitDraft({ label: detected.label, lat: detected.lat, lng: detected.lng });
     } catch (err) {
-      if (err?.code === "PERMISSION_DENIED") {
-        setStatusError("Location permission denied. Allow browser location access or click directly on the map.");
-      } else {
-        setStatusError(err?.message || "Unable to detect live location. Search an address or drop a pin on the map.");
-      }
+      setStatusError(
+        err?.message || "Could not determine your location right now. Search an address or click on the map."
+      );
     } finally {
       setLocating(false);
     }
@@ -290,7 +281,6 @@ export default function LocationMapModal({
     if (!coverage.nearestAny) return;
     const { store } = coverage.nearestAny;
     setStatusError("");
-    setInfoMessage("");
     commitDraft({
       label: store.name.replace("Dark Store - ", ""),
       lat: store.lat,
@@ -298,12 +288,22 @@ export default function LocationMapModal({
     });
   };
 
+  const handleConfirm = () => {
+    saveDraft(null);
+    onSelectLocation(draft);
+  };
+
+  const handleClose = () => {
+    saveDraft(null);
+    onClose();
+  };
+
   return (
-    <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="map-picker-title" onClick={onClose}>
+    <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="map-picker-title" onClick={handleClose}>
       <div className="modal-content map-modal" onClick={(e) => e.stopPropagation()}>
         <div className="panel-head">
           <h2 id="map-picker-title">🗺️ Choose Delivery Location</h2>
-          <button type="button" className="icon" onClick={onClose} aria-label="Close map">✕</button>
+          <button type="button" className="icon" onClick={handleClose} aria-label="Close map">✕</button>
         </div>
 
         <form className="map-search-row" onSubmit={handleSearch}>
@@ -339,7 +339,7 @@ export default function LocationMapModal({
               key={p.label}
               type="button"
               className={draft.label === p.label ? "chip active" : "chip"}
-              onClick={() => { setStatusError(""); setInfoMessage(""); commitDraft(p); }}
+              onClick={() => { setStatusError(""); commitDraft(p); }}
             >
               🏬 {p.label}
             </button>
@@ -350,7 +350,6 @@ export default function LocationMapModal({
         <p className="map-tip">Tip: Click anywhere on the map or drag 📍 to set your delivery spot. Blue circles show 3 km delivery zones.</p>
 
         {statusError && <p className="map-status error">{statusError}</p>}
-        {!statusError && infoMessage && <p className="map-status info">{infoMessage}</p>}
 
         {stores.length > 0 && (
           coverage.nearestCovered ? (
@@ -377,7 +376,7 @@ export default function LocationMapModal({
           <button
             type="button"
             className="checkout map-confirm-btn"
-            onClick={() => onSelectLocation(draft)}
+            onClick={handleConfirm}
           >
             Confirm Location
           </button>
