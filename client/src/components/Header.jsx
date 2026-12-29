@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, getCurrentCustomer, logout } from "../api.js";
 import { detectLiveLocation, findNearestStoreClient } from "../utils/geolocation.js";
+import logoImg from "../assets/logo.png";
 
 export default function Header({
   location, locations, onLocationChange, store, search, onSearch,
@@ -58,7 +59,7 @@ export default function Header({
   return (
     <header className="header">
       <a href="/" className="brand" onClick={handleBrandClick} aria-label="ViteMart Home">
-        <img src="/logo.png" alt="ViteMart" className="logo" width="42" height="42" />
+        <img src={logoImg} alt="ViteMart" className="logo" width="42" height="42" />
         <div>
           <strong>ViteMart</strong>
           <small>{store ? `⚡ ~10 min · ${store.name.replace("Dark Store - ", "")}` : "Finding your store…"}</small>

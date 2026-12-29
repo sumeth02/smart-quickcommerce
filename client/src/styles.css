@@ -1,31 +1,66 @@
 :root {
-  /* Curated Pantone Brand System anchored by Pantone 1837 C + 6414 C */
-  --pantone: #81d8d0;           /* Pantone 1837 C — Tiffany Blue */
-  --pantone-6414: #a7dd44;      /* Pantone 6414 C — Fresh Electric Lime */
-  --pantone-6414-soft: #f2fbe0;
-  --pantone-6414-border: #cde98d;
-  --pantone-6414-dark: #385809;
-  --brand: #00a6a0;             /* Pantone 3272 C — Deep Aqua */
-  --brand-dark: #064749;        /* Pantone 5463 C — Deep Petrol Teal */
-  --brand-soft: #e6faf8;        /* Soft Ice Aqua wash */
-  --brand-border: #b2eae4;      /* Crisp Tiffany mist border */
-  --accent: #ff6f61;            /* Pantone 16-1546 — Living Coral */
-  --accent-soft: #fff0ee;
-  --sun: #f0c05a;               /* Pantone 14-0848 — Mimosa */
-  --sun-soft: #fdf6e3;
-  --rose: #f7cac9;              /* Pantone 13-1520 — Rose Quartz */
-  --rose-soft: #fdf1f1;
-  --greenery: #6ba368;          /* Pantone 15-0343 — Greenery */
-  --greenery-soft: #eef6ed;
-  --greenery-dark: #356333;
-  --green: #0a7b76;             /* Deep Tiffany-Emerald for CTAs */
-  --green-dark: #065753;
-  --bg: #f5f7f6;                /* Pantone 11-4201 — Cloud Dancer */
-  --surface-soft: #e7f4f2;      /* Soft aqua-neutral surface */
-  --card: #ffffff;
-  --ink: #0e262b;               /* Deep slate-petrol ink */
-  --muted: #526e72;
-  --line: #d4e8e6;
+  /* Pure Pantone Brand System — ViteMart */
+  --p-white: #ffffff;            /* Pantone 11-0601 TCX — Bright White */
+  --p-cloud: #f5f7f6;            /* Pantone 11-4201 TCX — Cloud Dancer */
+  --p-ice: #e6faf8;              /* Pantone 12-4306 TCX — Ice Flow */
+  --p-glacier: #cfe3e1;          /* Pantone 13-4304 TCX — Glacier Gray */
+  --p-tiffany: #81d8d0;          /* Pantone 1837 C — Tiffany Blue */
+  --p-aqua: #00a6a0;             /* Pantone 3272 C — Deep Aqua */
+  --p-teal: #0a7b76;             /* Pantone 3282 C — Emerald Teal */
+  --p-petrol: #064749;           /* Pantone 5463 C — Deep Petrol Teal */
+  --p-ink: #0e262b;              /* Pantone 19-4024 TCX — Obsidian Petrol */
+  --p-slate: #4f6a6e;            /* Pantone 18-4214 TCX — Harbor Mist Slate */
+  --p-lime: #a7dd44;             /* Pantone 6414 C — Fresh Electric Lime */
+  --p-lime-soft: #f2fbe0;        /* Pantone 6414 C tint */
+  --p-lime-border: #cde98d;      /* Pantone 6414 C tint border */
+  --p-lime-dark: #385809;        /* Pantone 371 C — Olive Forest */
+  --p-coral: #ff6f61;            /* Pantone 16-1546 TCX — Living Coral */
+  --p-coral-soft: #fff0ee;       /* Pantone 16-1546 tint */
+  --p-coral-border: #ffbbb4;     /* Pantone 16-1546 tint border */
+  --p-coral-dark: #a6332a;       /* Pantone 18-1657 TCX — Chili Pepper */
+  --p-mimosa: #f0c05a;           /* Pantone 14-0848 TCX — Mimosa */
+  --p-mimosa-soft: #fdf6e3;      /* Pantone 14-0848 tint */
+  --p-mimosa-dark: #7a540e;      /* Pantone 17-1048 TCX — Ochre Gold */
+  --p-rose: #f7cac9;             /* Pantone 13-1520 TCX — Rose Quartz */
+  --p-rose-soft: #fdf1f1;        /* Pantone 13-1520 tint */
+  --p-rose-dark: #7e3b3a;        /* Pantone 19-1531 TCX — Marsala Rose */
+  --p-greenery: #6ba368;         /* Pantone 15-0343 TCX — Greenery */
+  --p-greenery-soft: #eef6ed;    /* Pantone 15-0343 tint */
+  --p-greenery-border: #b7d7b5;  /* Pantone 15-0343 tint border */
+  --p-greenery-dark: #2f5a2e;    /* Pantone 19-6050 TCX — Forest Biome */
+
+  /* Semantic Aliases */
+  --pantone: var(--p-tiffany);
+  --pantone-6414: var(--p-lime);
+  --pantone-6414-soft: var(--p-lime-soft);
+  --pantone-6414-border: var(--p-lime-border);
+  --pantone-6414-dark: var(--p-lime-dark);
+  --brand: var(--p-aqua);
+  --brand-dark: var(--p-petrol);
+  --brand-soft: var(--p-ice);
+  --brand-border: var(--p-tiffany);
+  --accent: var(--p-coral);
+  --accent-soft: var(--p-coral-soft);
+  --accent-border: var(--p-coral-border);
+  --accent-dark: var(--p-coral-dark);
+  --sun: var(--p-mimosa);
+  --sun-soft: var(--p-mimosa-soft);
+  --sun-dark: var(--p-mimosa-dark);
+  --rose: var(--p-rose);
+  --rose-soft: var(--p-rose-soft);
+  --rose-dark: var(--p-rose-dark);
+  --greenery: var(--p-greenery);
+  --greenery-soft: var(--p-greenery-soft);
+  --greenery-border: var(--p-greenery-border);
+  --greenery-dark: var(--p-greenery-dark);
+  --green: var(--p-teal);
+  --green-dark: var(--p-petrol);
+  --bg: var(--p-cloud);
+  --surface-soft: var(--p-ice);
+  --card: var(--p-white);
+  --ink: var(--p-ink);
+  --muted: var(--p-slate);
+  --line: var(--p-glacier);
   --radius: 18px;
   font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   color: var(--ink);
@@ -36,16 +71,16 @@
 body {
   margin: 0;
   background:
-    radial-gradient(circle at 6% 0%, rgba(129, 216, 208, 0.30), transparent 36%),
-    radial-gradient(circle at 92% 4%, rgba(255, 111, 97, 0.14), transparent 32%),
-    radial-gradient(circle at 12% 90%, rgba(167, 221, 68, 0.18), transparent 36%),
-    radial-gradient(circle at 86% 92%, rgba(247, 202, 201, 0.20), transparent 36%),
+    radial-gradient(circle at 6% 0%, rgba(129, 216, 208, 0.34), transparent 36%),
+    radial-gradient(circle at 92% 4%, rgba(255, 111, 97, 0.16), transparent 32%),
+    radial-gradient(circle at 12% 90%, rgba(167, 221, 68, 0.20), transparent 36%),
+    radial-gradient(circle at 86% 92%, rgba(247, 202, 201, 0.24), transparent 36%),
     var(--bg);
 }
 button { font: inherit; cursor: pointer; }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-/* Header */
+/* Header with Pantone signature accent ribbon */
 .header {
   position: sticky;
   top: 0;
@@ -54,10 +89,21 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   grid-template-columns: auto auto 1fr auto;
   gap: 16px;
   align-items: center;
-  padding: 12px 24px;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(12px);
+  padding: 13px 24px 12px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--line);
+  box-shadow: 0 4px 18px rgba(6, 71, 73, 0.05);
+}
+.header::before,
+.role-header::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--p-tiffany), var(--p-lime), var(--p-mimosa), var(--p-coral));
 }
 .brand {
   display: flex;
@@ -124,22 +170,22 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 }
 .search:focus {
   outline: none;
-  background: #fff;
+  background: var(--p-white);
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px rgba(129, 216, 208, 0.42);
+  box-shadow: 0 0 0 3px rgba(129, 216, 208, 0.45);
 }
 .header-actions { display: flex; gap: 8px; }
 .cart-btn {
   background: linear-gradient(135deg, var(--green), var(--green-dark));
-  color: #fff;
+  color: var(--p-white);
   border: none;
   padding: 10px 18px;
   border-radius: 13px;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgba(13, 124, 119, 0.28);
+  box-shadow: 0 4px 12px rgba(6, 71, 73, 0.25);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-.cart-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(13, 124, 119, 0.36); }
+.cart-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0, 166, 160, 0.34); }
 .ghost {
   background: var(--card);
   border: 1px solid var(--line);
@@ -147,10 +193,10 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   border-radius: 13px;
   font-weight: 600;
   color: var(--ink);
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
 }
 .ghost:hover { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); }
-.ghost.danger { color: #dc2626; border-color: #fecaca; width: 100%; margin-top: 12px; }
+.ghost.danger { color: var(--accent-dark); border-color: var(--accent-border); width: 100%; margin-top: 12px; }
 
 /* Portal Navigation Tabs */
 .view-tabs {
@@ -172,13 +218,13 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   gap: 16px;
   padding: 32px;
   border-radius: 26px;
-  color: #fff;
+  color: var(--p-white);
   background:
-    radial-gradient(circle at 88% 16%, rgba(255, 111, 97, 0.50), transparent 42%),
-    radial-gradient(circle at 68% 96%, rgba(167, 221, 68, 0.42), transparent 40%),
-    radial-gradient(circle at 18% 95%, rgba(240, 192, 90, 0.22), transparent 36%),
-    linear-gradient(125deg, #064749 0%, #007d79 44%, #00a6a0 76%, #81d8d0 100%);
-  box-shadow: 0 18px 40px rgba(6, 71, 73, 0.24);
+    radial-gradient(circle at 88% 16%, rgba(255, 111, 97, 0.54), transparent 42%),
+    radial-gradient(circle at 68% 96%, rgba(167, 221, 68, 0.46), transparent 40%),
+    radial-gradient(circle at 18% 95%, rgba(240, 192, 90, 0.25), transparent 36%),
+    linear-gradient(125deg, var(--p-petrol) 0%, var(--p-teal) 44%, var(--p-aqua) 76%, var(--p-tiffany) 100%);
+  box-shadow: 0 20px 44px rgba(6, 71, 73, 0.26);
 }
 .hero-kicker {
   margin: 0 0 8px;
@@ -272,8 +318,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .chip.active {
   background: linear-gradient(135deg, var(--brand-dark), var(--brand));
   border-color: var(--brand);
-  color: #fff;
-  box-shadow: 0 4px 12px rgba(10, 186, 181, 0.3);
+  color: var(--p-white);
+  box-shadow: 0 4px 12px rgba(0, 166, 160, 0.32);
 }
 
 /* Products */
@@ -411,8 +457,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 }
 .add:hover {
   background: var(--green);
-  color: #fff;
-  box-shadow: 0 4px 10px rgba(13, 124, 119, 0.28);
+  color: var(--p-white);
+  box-shadow: 0 4px 10px rgba(6, 71, 73, 0.25);
 }
 
 .soldout {
@@ -428,15 +474,15 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   display: flex;
   align-items: center;
   background: var(--green);
-  color: #fff;
+  color: var(--p-white);
   border-radius: 11px;
   overflow: hidden;
-  box-shadow: 0 4px 10px rgba(13, 148, 136, 0.28);
+  box-shadow: 0 4px 10px rgba(6, 71, 73, 0.26);
 }
 .stepper button {
   background: none;
   border: none;
-  color: #fff;
+  color: var(--p-white);
   width: 32px;
   height: 32px;
   font-size: 1.1rem;
@@ -465,9 +511,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   border: none;
   border-radius: 16px;
   background: linear-gradient(135deg, var(--green), var(--green-dark));
-  color: #fff;
+  color: var(--p-white);
   padding: 14px 24px;
-  box-shadow: 0 12px 30px rgba(13, 148, 136, 0.36);
+  box-shadow: 0 12px 30px rgba(6, 71, 73, 0.34);
   z-index: 12;
 }
 
@@ -478,7 +524,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .panel-head h2 { margin: 0; font-family: "Fraunces", Georgia, serif; }
 .icon { border: 1px solid var(--line); background: var(--card); width: 36px; height: 36px; border-radius: 50%; }
 .eta-banner { margin: 14px 0; padding: 12px 14px; border-radius: 13px; background: var(--brand-soft); color: var(--brand-dark); border: 1px solid var(--brand-border); font-weight: 700; }
-.eta-banner.cancelled { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+.eta-banner.cancelled { background: var(--accent-soft); color: var(--accent-dark); border-color: var(--accent-border); }
 .cart-lines { list-style: none; padding: 0; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .cart-lines li { display: grid; grid-template-columns: 44px 1fr auto auto; gap: 10px; align-items: center; padding: 12px; border-bottom: 1px solid var(--line); }
 .cart-lines li:last-child { border-bottom: none; }
@@ -498,8 +544,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .pay legend { font-weight: 700; margin-bottom: 8px; }
 .pay-opt { display: flex; gap: 10px; align-items: center; background: var(--card); padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); cursor: pointer; }
 .pay-opt.active { border-color: var(--brand); background: var(--brand-soft); }
-.checkout { width: 100%; padding: 15px; border: none; border-radius: 14px; background: linear-gradient(135deg, var(--green), var(--green-dark)); color: #fff; font-weight: 800; font-size: 1rem; box-shadow: 0 6px 16px rgba(13, 148, 136, 0.28); }
-.error { color: #dc2626; font-weight: 600; }
+.checkout { width: 100%; padding: 15px; border: none; border-radius: 14px; background: linear-gradient(135deg, var(--green), var(--green-dark)); color: var(--p-white); font-weight: 800; font-size: 1rem; box-shadow: 0 6px 16px rgba(6, 71, 73, 0.28); }
+.error { color: var(--accent-dark); font-weight: 600; }
 
 .timeline { list-style: none; padding: 8px 14px; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
 .timeline li { display: flex; gap: 12px; align-items: center; padding: 10px 0; opacity: 0.4; }
@@ -512,7 +558,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .order-list small { grid-column: 1 / -1; color: var(--muted); }
 .pill { font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-dark); }
 .pill.delivered { background: var(--greenery-soft); color: var(--greenery-dark); }
-.pill.cancelled { background: var(--accent-soft); color: #b42318; }
+.pill.cancelled { background: var(--accent-soft); color: var(--accent-dark); }
 
 .empty-state { text-align: center; padding: 60px 20px; color: var(--muted); }
 .empty-emoji { font-size: 3rem; }
@@ -536,10 +582,10 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .modal-content { width: min(400px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: 0 18px 40px rgba(20, 27, 45, 0.16); }
 .modal-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
 .modal-tabs button { border: 1px solid var(--line); background: var(--bg); padding: 10px; border-radius: 10px; font-weight: 700; color: var(--muted); }
-.modal-tabs button.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+.modal-tabs button.active { background: var(--brand); border-color: var(--brand); color: var(--p-white); }
 .modal-content:not(.map-modal) form { display: grid; gap: 10px; }
 .modal-content input { padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font: inherit; }
-.modal-content:not(.map-modal) button[type="submit"] { border: none; background: linear-gradient(135deg, var(--green), var(--green-dark)); color: #fff; padding: 12px; border-radius: 12px; font-weight: 800; }
+.modal-content:not(.map-modal) button[type="submit"] { border: none; background: linear-gradient(135deg, var(--green), var(--green-dark)); color: var(--p-white); padding: 12px; border-radius: 12px; font-weight: 800; }
 .modal-content:not(.map-modal) button[type="button"] { border: none; background: transparent; color: var(--muted); padding: 8px; }
 
 /* Site Footer */
@@ -605,9 +651,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   top: 100%;
   left: 0;
   margin-top: 4px;
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  border: 1px solid var(--accent-border);
   padding: 4px 9px;
   border-radius: 8px;
   font-size: 0.74rem;
@@ -644,7 +690,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   padding: 10px 14px;
   font-weight: 700;
   background: var(--brand);
-  color: #fff;
+  color: var(--p-white);
   white-space: nowrap;
 }
 .map-action-btn.gps {
@@ -704,14 +750,14 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   gap: 10px;
   flex-wrap: wrap;
 }
-.map-status.ok { background: var(--greenery-soft); color: var(--greenery-dark); border: 1px solid #b7d7b5; }
+.map-status.ok { background: var(--greenery-soft); color: var(--greenery-dark); border: 1px solid var(--greenery-border); }
 .map-status.info { background: var(--brand-soft); color: var(--brand-dark); border: 1px solid var(--brand-border); }
-.map-status.warn { background: var(--sun-soft); color: #7c5609; border: 1px solid var(--sun); }
-.map-status.error { background: var(--accent-soft); color: #9c2b23; border: 1px solid #ffbbb4; }
+.map-status.warn { background: var(--sun-soft); color: var(--sun-dark); border: 1px solid var(--sun); }
+.map-status.error { background: var(--accent-soft); color: var(--accent-dark); border: 1px solid var(--accent-border); }
 .map-snap-btn {
   border: none;
   background: var(--accent);
-  color: #fff;
+  color: var(--p-white);
   padding: 6px 12px;
   border-radius: 8px;
   font-size: 0.8rem;
@@ -735,7 +781,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--p-white);
   border: 2px solid var(--brand);
   box-shadow: 0 3px 10px rgba(20, 27, 45, 0.24);
   font-size: 1rem;

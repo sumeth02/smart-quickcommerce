@@ -12,6 +12,7 @@ import ManagerPage from "./pages/ManagerPage.jsx";
 import RoleLoginPage from "./pages/RoleLoginPage.jsx";
 import Footer from "./components/Footer.jsx";
 import useRoute from "./hooks/useRoute.js";
+import logoImg from "./assets/logo.png";
 
 export const LOCATIONS = [
   { label: "La Défense", lat: 48.8925, lng: 2.2365 },
@@ -56,7 +57,7 @@ function RoleHeader({ onGoHome, roleBadge, user, onLogout }) {
   return (
     <header className="role-header">
       <a href="/" className="brand" onClick={handleBrandClick} aria-label="ViteMart Home">
-        <img src="/logo.png" alt="ViteMart" className="logo" width="42" height="42" />
+        <img src={logoImg} alt="ViteMart" className="logo" width="42" height="42" />
         <div>
           <strong>ViteMart</strong>
           <small>{roleBadge || "10-minute grocery delivery"}</small>
