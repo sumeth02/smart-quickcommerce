@@ -32,16 +32,12 @@ export default function Header({
       if (nearestCovered || stores.length === 0) {
         onLocationChange(nextLoc);
       } else {
-        // Detected coordinates are outside the 3 km dark-store radius; open map centered on user's spot
-        onOpenMap?.(detected);
+        onOpenMap?.({ draft: nextLoc });
       }
     } catch (err) {
-      setGeoError(
-        err?.code === "PERMISSION_DENIED"
-          ? "Location permission denied. Pick a spot on the map instead."
-          : err?.message || "Could not detect location. Pick a spot on the map instead."
-      );
-      onOpenMap?.();
+      onOpenMap?.({
+        error: err?.message || "Automatic location isn't available right now. Enter your street address above or click on the map."
+      });
     } finally {
       setLocating(false);
     }
@@ -83,7 +79,7 @@ export default function Header({
               <option key={l.label} value={l.label}>{l.label}</option>
             ))}
             {!isPreset && <option value={location.label}>{location.label}</option>}
-            <option value="__gps">📍 Use my location</option>
+            <option value="__gps">📍 Current location</option>
             <option value="__map">🗺️ Choose on map…</option>
           </select>
         </label>

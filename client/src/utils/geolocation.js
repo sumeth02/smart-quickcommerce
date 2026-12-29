@@ -42,24 +42,14 @@ async function getBrowserPermissionState() {
   }
 }
 
-async function isBraveBrowser() {
-  try {
-    return Boolean(navigator?.brave && (await navigator.brave.isBrave()));
-  } catch {
-    return false;
-  }
-}
-
-function isUserDeniedError(err, permState) {
-  if (err?.code !== 1) return false;
-  if (permState === "denied") return true;
-  if (permState === "granted") return false;
-  return /user denied/i.test(err?.message || "");
-}
-
-async function fetchJsonWithTimeout(url, timeoutMs = 4500) {
+async function fetchJsonWithTimeout(url, timeoutMs = 4500, externalSignal) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort();
+    else externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+  }
   try {
     const res = await fetch(url, {
       signal: controller.signal,
@@ -69,93 +59,124 @@ async function fetchJsonWithTimeout(url, timeoutMs = 4500) {
     return await res.json();
   } finally {
     clearTimeout(timer);
+    externalSignal?.removeEventListener("abort", onExternalAbort);
   }
 }
 
-export async function reverseGeocode(lat, lng) {
+export function formatNominatimLabel(item) {
+  if (!item) return "Selected address";
+  const addr = item.address;
+  if (addr) {
+    const street = [addr.house_number, addr.road].filter(Boolean).join(" ").trim();
+    const area = addr.neighbourhood || addr.suburb || addr.city_district || addr.city || addr.town || addr.village;
+    if (street && area) return `${street}, ${area}`;
+    if (street) return street;
+    if (area) return area;
+  }
+  return item.display_name?.split(",").slice(0, 2).join(", ").trim() || "Selected address";
+}
+
+export async function searchAddresses(rawQuery, signal) {
+  const trimmed = rawQuery.trim();
+  if (!trimmed) return [];
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&q=${encodeURIComponent(trimmed)}`;
+  const data = await fetchJsonWithTimeout(url, 5000, signal);
+  return Array.isArray(data) ? data : [];
+}
+
+export async function reverseGeocode(lat, lng, signal) {
   try {
     const info = await fetchJsonWithTimeout(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`,
-      4000
+      `https://nominatim.openstreetmap.org/reverse?format=json&addressdetails=1&lat=${lat}&lon=${lng}`,
+      4000,
+      signal
     );
     const addr = info?.address;
-    return addr?.road || addr?.neighbourhood || addr?.suburb || addr?.city || addr?.town || "Current location";
+    if (!addr) return null;
+    const street = [addr.house_number, addr.road].filter(Boolean).join(" ").trim();
+    const area = addr.neighbourhood || addr.suburb || addr.city_district || addr.city || addr.town || addr.village;
+    if (street && area && street !== area) return `${street}, ${area}`;
+    return street || area || null;
   } catch {
-    return "Current location";
+    return null;
   }
 }
 
 /**
- * Resolve the user's real device location using the browser Geolocation API.
- * Retries both high-accuracy and standard-accuracy modes when permission is granted,
- * never jumps to an inaccurate ISP/IP city, and reports the actual browser diagnostic.
+ * Resolve the user's device location cleanly.
+ * Calls `getCurrentPosition` synchronously before any `await` to preserve transient user activation
+ * across privacy-hardened browsers, and reports clean customer-facing messages on failure.
  */
 export async function detectLiveLocation() {
   if (typeof navigator === "undefined" || !navigator.geolocation) {
-    const err = new Error("Geolocation is not supported in this browser. Search your address or click on the map.");
+    const err = new Error("Automatic location isn't available in this browser. Search your address or click on the map.");
     err.code = "UNAVAILABLE";
     throw err;
   }
 
+  // Initiate the first geolocation call synchronously inside the click handler (before any await)
+  let firstPromise = requestBrowserPosition({
+    enableHighAccuracy: false,
+    timeout: 10000,
+    maximumAge: 60000
+  });
+
   let lastError = null;
-  let lastPermState = await getBrowserPermissionState();
+  const resolvePosition = async (promise) => {
+    const pos = await promise;
+    const lat = Number(pos.coords.latitude.toFixed(6));
+    const lng = Number(pos.coords.longitude.toFixed(6));
+    const label = (await reverseGeocode(lat, lng)) || "Current location";
+    return { lat, lng, label };
+  };
 
-  const attempts = [
-    { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
-    { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
-  ];
-
-  for (const options of attempts) {
-    try {
-      const pos = await requestBrowserPosition(options);
-      const lat = Number(pos.coords.latitude.toFixed(6));
-      const lng = Number(pos.coords.longitude.toFixed(6));
-      const label = await reverseGeocode(lat, lng);
-      return { lat, lng, label };
-    } catch (err) {
-      lastError = err;
-      lastPermState = await getBrowserPermissionState();
-      console.warn("[geolocation]", {
-        enableHighAccuracy: options.enableHighAccuracy,
-        code: err?.code,
-        message: err?.message,
-        permission: lastPermState
-      });
-
-      if (isUserDeniedError(err, lastPermState)) {
-        const denied = new Error(
-          "Location access is blocked in your browser. Allow it in site settings, or search your address above."
-        );
-        denied.code = "PERMISSION_DENIED";
-        throw denied;
-      }
-      // Continue to the next accuracy mode even if code === 1 while permission === "granted"
-    }
+  try {
+    return await resolvePosition(firstPromise);
+  } catch (err) {
+    lastError = err;
   }
 
-  const rawDetail = lastError?.message ? ` (${lastError.message})` : "";
-
-  if (lastError?.code === 1) {
-    const brave = await isBraveBrowser();
-    const err = new Error(
-      brave
-        ? `Brave could not retrieve your device location even though permission is allowed. Disable Brave Shields for this site or test in Chrome/Edge, or search your address above.${rawDetail}`
-        : `Your browser could not retrieve your location even though site permission is allowed. Search your address or click on the map.${rawDetail}`
+  const permState = await getBrowserPermissionState();
+  if (lastError?.code === 1 && permState === "denied") {
+    const denied = new Error(
+      "Location access is blocked for this site. Allow location in browser settings, or enter your address above."
     );
-    err.code = "BROWSER_BLOCKED";
-    throw err;
+    denied.code = "PERMISSION_DENIED";
+    throw denied;
+  }
+
+  // Second attempt with high accuracy when permission isn't explicitly denied
+  try {
+    return await resolvePosition(
+      requestBrowserPosition({
+        enableHighAccuracy: true,
+        timeout: 12000,
+        maximumAge: 0
+      })
+    );
+  } catch (retryErr) {
+    lastError = retryErr;
+  }
+
+  const finalPerm = await getBrowserPermissionState();
+  if (lastError?.code === 1 && finalPerm === "denied") {
+    const denied = new Error(
+      "Location access is blocked for this site. Allow location in browser settings, or enter your address above."
+    );
+    denied.code = "PERMISSION_DENIED";
+    throw denied;
   }
 
   if (lastError?.code === 3) {
     const timeoutErr = new Error(
-      "Could not get your location in time. Try again, search your address, or click on the map."
+      "Location detection took too long. Enter your street address above or drop a pin on the map."
     );
     timeoutErr.code = "TIMEOUT";
     throw timeoutErr;
   }
 
   const unavailableErr = new Error(
-    `Your device could not determine your location right now. Search your address or click on the map.${rawDetail}`
+    "Automatic location isn't available from your browser right now. Enter your street address above or click on the map."
   );
   unavailableErr.code = "UNAVAILABLE";
   throw unavailableErr;

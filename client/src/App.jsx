@@ -88,6 +88,7 @@ export default function App() {
 
   const [location, setLocationState] = useState(() => route.legacyLoc || getStoredLocation());
   const [mapDraft, setMapDraft] = useState(null);
+  const [mapInitError, setMapInitError] = useState("");
 
   const setLocation = useCallback((nextLoc) => {
     if (!nextLoc) return;
@@ -308,8 +309,14 @@ export default function App() {
     loadCatalog();
   };
 
-  const openMap = (draftLoc) => {
-    setMapDraft(draftLoc || null);
+  const openMap = (payload) => {
+    if (payload && (payload.draft || payload.error !== undefined)) {
+      setMapDraft(payload.draft || null);
+      setMapInitError(payload.error || "");
+    } else {
+      setMapDraft(payload || null);
+      setMapInitError("");
+    }
     setShopState({
       mapOpen: true,
       cartOpen: false,
@@ -320,6 +327,7 @@ export default function App() {
 
   const confirmMapLocation = (picked) => {
     setMapDraft(null);
+    setMapInitError("");
     setLocation(picked);
     updateRoute({
       view: "shop",
@@ -330,6 +338,7 @@ export default function App() {
 
   const closeMap = () => {
     setMapDraft(null);
+    setMapInitError("");
     updateRoute({
       view: "shop",
       mapOpen: false,
@@ -463,6 +472,7 @@ export default function App() {
       {mapOpen && (
         <LocationMapModal
           initialLocation={mapDraft || location}
+          initialError={mapInitError}
           presets={LOCATIONS}
           route={route}
           updateRoute={updateRoute}
