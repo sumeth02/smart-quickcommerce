@@ -98,16 +98,35 @@ async function fetchApproximateIpLocation() {
   return null;
 }
 
+async function getBrowserPermissionState() {
+  try {
+    if (typeof navigator === "undefined" || !navigator.permissions?.query) return null;
+    const status = await navigator.permissions.query({ name: "geolocation" });
+    return status?.state || null; // "granted" | "prompt" | "denied"
+  } catch {
+    return null;
+  }
+}
+
+function isUserDeniedError(err, permState) {
+  if (err?.code !== 1) return false;
+  if (permState === "denied") return true;
+  if (permState === "granted") return false; // OS-level block (e.g. Windows Location Services off)
+  return /user denied/i.test(err?.message || "");
+}
+
 /**
  * Resolve the user's live coordinates reliably:
  * 1. Try high-accuracy browser GPS/Wi-Fi.
  * 2. If unavailable or timed out (common on desktops/laptops even when permitted),
  *    retry with standard accuracy (`enableHighAccuracy: false`).
- * 3. If the OS location provider still cannot produce a fix and permission was NOT
- *    explicitly denied, fall back to approximate IP geolocation.
+ * 3. If the browser site permission IS granted yet the OS returns code 1
+ *    (Windows/macOS system Location Services turned off) or returns unavailable/timeout,
+ *    fall back to approximate HTTPS IP geolocation instead of falsely reporting denied.
  */
 export async function detectLiveLocation() {
   let lastError = null;
+  let osBlocked = false;
 
   if (typeof navigator !== "undefined" && navigator.geolocation) {
     try {
@@ -122,45 +141,58 @@ export async function detectLiveLocation() {
       return { lat, lng, label, approximate: false };
     } catch (err) {
       lastError = err;
-      if (err?.code === 1) {
+      const permState = await getBrowserPermissionState();
+
+      if (isUserDeniedError(err, permState)) {
         const denied = new Error("Location permission denied in browser settings.");
         denied.code = "PERMISSION_DENIED";
         throw denied;
       }
 
-      // Desktop browsers often fail high-accuracy lookup even with permission granted;
-      // retry with standard network/Wi-Fi accuracy.
-      try {
-        const pos = await requestBrowserPosition({
-          enableHighAccuracy: false,
-          timeout: 10000,
-          maximumAge: 300000
-        });
-        const lat = Number(pos.coords.latitude.toFixed(6));
-        const lng = Number(pos.coords.longitude.toFixed(6));
-        const label = await reverseGeocode(lat, lng);
-        return { lat, lng, label, approximate: false };
-      } catch (retryErr) {
-        lastError = retryErr;
-        if (retryErr?.code === 1) {
-          const denied = new Error("Location permission denied in browser settings.");
-          denied.code = "PERMISSION_DENIED";
-          throw denied;
+      if (err?.code === 1) {
+        // Site permission is allowed, so code 1 came from the OS/system location service.
+        osBlocked = true;
+      } else {
+        // Desktop browsers often fail high-accuracy lookup even with permission granted;
+        // retry with standard network/Wi-Fi accuracy.
+        try {
+          const pos = await requestBrowserPosition({
+            enableHighAccuracy: false,
+            timeout: 10000,
+            maximumAge: 300000
+          });
+          const lat = Number(pos.coords.latitude.toFixed(6));
+          const lng = Number(pos.coords.longitude.toFixed(6));
+          const label = await reverseGeocode(lat, lng);
+          return { lat, lng, label, approximate: false };
+        } catch (retryErr) {
+          lastError = retryErr;
+          const retryPermState = await getBrowserPermissionState();
+          if (isUserDeniedError(retryErr, retryPermState)) {
+            const denied = new Error("Location permission denied in browser settings.");
+            denied.code = "PERMISSION_DENIED";
+            throw denied;
+          }
+          if (retryErr?.code === 1) osBlocked = true;
         }
       }
     }
   }
 
-  // Browser permission wasn't denied, yet OS location service returned unavailable/timeout:
+  // Site permission wasn't denied, yet OS location service returned blocked/unavailable/timeout:
   // use IP-based geolocation so the user still gets a working live location fix.
   const ipFallback = await fetchApproximateIpLocation();
-  if (ipFallback) return ipFallback;
+  if (ipFallback) {
+    return osBlocked ? { ...ipFallback, osBlocked: true } : ipFallback;
+  }
 
   const failure = new Error(
-    lastError?.code === 3
-      ? "Location request timed out. Search an address or click on the map."
-      : "Unable to detect live location automatically. Search an address or drop a pin on the map."
+    osBlocked
+      ? "Device/OS location service is turned off even though browser access is allowed. Enable Location Services in your system settings, or search an address / click on the map."
+      : lastError?.code === 3
+        ? "Location request timed out. Search an address or click on the map."
+        : "Unable to detect live location automatically. Search an address or drop a pin on the map."
   );
-  failure.code = lastError?.code === 3 ? "TIMEOUT" : "UNAVAILABLE";
+  failure.code = osBlocked ? "OS_BLOCKED" : lastError?.code === 3 ? "TIMEOUT" : "UNAVAILABLE";
   throw failure;
 }

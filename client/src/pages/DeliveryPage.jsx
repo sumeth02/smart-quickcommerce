@@ -8,6 +8,7 @@ export default function DeliveryPage({ route, updateRoute } = {}) {
   const currentUser = getCurrentCustomer();
   const [riders, setRiders] = useState([]);
   const selectedRiderId = route?.riderId || "";
+  const deliveryTab = route?.deliveryTab || "all";
   const [incomingOrders, setIncomingOrders] = useState([]);
   const [deliveries, setDeliveries] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -131,6 +132,24 @@ export default function DeliveryPage({ route, updateRoute } = {}) {
       {error && <div className="delivery-msg error">{error}</div>}
       {success && <div className="delivery-msg success">{success}</div>}
 
+      <div className="manager-tabs" role="tablist" aria-label="Delivery Sections">
+        {[
+          { key: "all", label: "All Queues" },
+          { key: "available", label: `Waiting Pickup (${incomingOrders.length})` },
+          { key: "active", label: `Active & Recent (${deliveries.length})` }
+        ].map((item) => (
+          <button
+            key={item.key}
+            type="button"
+            className={deliveryTab === item.key ? "chip active" : "chip"}
+            onClick={() => updateRoute?.({ deliveryTab: item.key })}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {(deliveryTab === "all" || deliveryTab === "available") && (
       <section className="delivery-section">
         <h2>Placed &amp; Ready Orders ({incomingOrders.length})</h2>
         {loading ? (
@@ -162,7 +181,9 @@ export default function DeliveryPage({ route, updateRoute } = {}) {
           </div>
         )}
       </section>
+      )}
 
+      {(deliveryTab === "all" || deliveryTab === "active") && (
       <section className="delivery-section">
         <h2>Active &amp; Recent Deliveries ({deliveries.length})</h2>
         {deliveries.length === 0 ? (
@@ -198,6 +219,7 @@ export default function DeliveryPage({ route, updateRoute } = {}) {
           </div>
         )}
       </section>
+      )}
     </div>
   );
 }

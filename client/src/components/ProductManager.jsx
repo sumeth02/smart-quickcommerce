@@ -12,12 +12,14 @@ const CATEGORIES = [
   "Household"
 ];
 
-export default function ProductManager({ onProductsChanged } = {}) {
+export default function ProductManager({ onProductsChanged, route, updateRoute } = {}) {
   const [products, setProducts] = useState([]);
   const [inventoryRows, setInventoryRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const search = route?.prodSearch || "";
+  const categoryFilter = route?.prodCategory || "All";
 
   const [formData, setFormData] = useState({
     name: "",
@@ -95,14 +97,35 @@ export default function ProductManager({ onProductsChanged } = {}) {
     }
   };
 
-  const handleStartEdit = (p) => {
-    const prodInv = inventoryRows.filter((r) => r.productId === p.id);
-    const currentStock = prodInv.length > 0 ? prodInv[0].quantity : 0;
-    setEditing((prev) => ({
-      ...prev,
-      [p.id]: { price: p.price, stock: currentStock }
-    }));
-  };
+  const handleStartEdit = useCallback(
+    (p, syncUrl = true) => {
+      const prodInv = inventoryRows.filter((r) => r.productId === p.id);
+      const currentStock = prodInv.length > 0 ? prodInv[0].quantity : 0;
+      setEditing((prev) => ({
+        ...prev,
+        [p.id]: { price: p.price, stock: currentStock }
+      }));
+      if (syncUrl) updateRoute?.({ editProductId: p.id });
+    },
+    [inventoryRows, updateRoute]
+  );
+
+  // Restore inline edit row on reload/copy when ?editProduct=<id> is in URL
+  useEffect(() => {
+    const targetId = route?.editProductId;
+    if (!targetId || products.length === 0) return;
+    const match = products.find((p) => p.id === targetId);
+    if (!match) {
+      updateRoute?.({ editProductId: null }, { replace: true });
+      return;
+    }
+    setEditing((prev) => {
+      if (prev[targetId]) return prev;
+      const prodInv = inventoryRows.filter((r) => r.productId === targetId);
+      const currentStock = prodInv.length > 0 ? prodInv[0].quantity : 0;
+      return { ...prev, [targetId]: { price: match.price, stock: currentStock } };
+    });
+  }, [route?.editProductId, products, inventoryRows, updateRoute]);
 
   const handleCancelEdit = (productId) => {
     setEditing((prev) => {
@@ -110,6 +133,9 @@ export default function ProductManager({ onProductsChanged } = {}) {
       delete copy[productId];
       return copy;
     });
+    if (route?.editProductId === productId) {
+      updateRoute?.({ editProductId: null });
+    }
   };
 
   const handleSaveEdit = async (productId) => {
@@ -166,6 +192,13 @@ export default function ProductManager({ onProductsChanged } = {}) {
     const rows = inventoryRows.filter((r) => r.productId === productId);
     return rows.length === 0 ? 0 : rows[0].quantity;
   };
+
+  const visibleProducts = products.filter((p) => {
+    const matchesCategory = categoryFilter === "All" || p.category === categoryFilter;
+    const q = search.trim().toLowerCase();
+    const matchesQuery = !q || p.name.toLowerCase().includes(q) || (p.category || "").toLowerCase().includes(q);
+    return matchesCategory && matchesQuery;
+  });
 
   return (
     <>
@@ -245,7 +278,30 @@ export default function ProductManager({ onProductsChanged } = {}) {
       </section>
 
       <section className="admin-section">
-        <h2>Product Catalog ({products.length})</h2>
+        <div className="admin-section-head">
+          <h2>Product Catalog ({visibleProducts.length}{visibleProducts.length !== products.length ? ` / ${products.length}` : ""})</h2>
+          <div className="admin-filter-row">
+            <input
+              type="search"
+              className="admin-filter-input"
+              placeholder="Search products…"
+              value={search}
+              onChange={(e) => updateRoute?.({ prodSearch: e.target.value }, { replace: true, debounce: true })}
+              aria-label="Search product catalog"
+            />
+            <select
+              className="admin-filter-select"
+              value={categoryFilter}
+              onChange={(e) => updateRoute?.({ prodCategory: e.target.value })}
+              aria-label="Filter product category"
+            >
+              <option value="All">All Categories</option>
+              {CATEGORIES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+        </div>
         {loading ? (
           <p>Loading products…</p>
         ) : (
@@ -262,7 +318,7 @@ export default function ProductManager({ onProductsChanged } = {}) {
                 </tr>
               </thead>
               <tbody>
-                {products.map((p) => {
+                {visibleProducts.map((p) => {
                   const isEditing = Boolean(editing[p.id]);
                   const currentStock = getProductStock(p.id);
 

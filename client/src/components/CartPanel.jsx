@@ -7,9 +7,25 @@ const PAYMENT_OPTIONS = [
   { value: "cash_on_delivery", label: "💶 Cash on delivery" }
 ];
 
-export default function CartPanel({ cart, products, store, location, customerId, onChange, onClose, onOrderPlaced }) {
+export default function CartPanel({
+  cart,
+  products,
+  store,
+  location,
+  customerId,
+  paymentMethod,
+  onPaymentMethodChange,
+  onChange,
+  onClose,
+  onOrderPlaced
+}) {
   const [quote, setQuote] = useState(null);
-  const [method, setMethod] = useState("card");
+  const [localMethod, setLocalMethod] = useState(paymentMethod || "card");
+  const method = paymentMethod ?? localMethod;
+  const setMethod = (next) => {
+    setLocalMethod(next);
+    onPaymentMethodChange?.(next);
+  };
   const [error, setError] = useState("");
   const [placing, setPlacing] = useState(false);
 

@@ -35,6 +35,40 @@
   font-size: 1.3rem;
 }
 
+.admin-section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.admin-section-head h2 {
+  margin: 0;
+}
+
+.admin-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.admin-filter-input,
+.admin-filter-select {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.admin-filter-input {
+  min-width: 210px;
+}
+
 .admin-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

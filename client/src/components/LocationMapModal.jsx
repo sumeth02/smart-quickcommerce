@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import { api } from "../api.js";
 import { detectLiveLocation, findNearestStoreClient } from "../utils/geolocation.js";
@@ -12,35 +12,122 @@ function makeDivIcon(emoji, className) {
   });
 }
 
-export default function LocationMapModal({ initialLocation, presets, onSelectLocation, onClose }) {
+const APPROX_MSG =
+  "ℹ️ Using approximate network location (device/OS location unavailable or off) — drag 📍 to fine-tune.";
+const OS_BLOCKED_MSG =
+  "ℹ️ Using approximate network location because your OS/device Location Service is turned off — drag 📍 to fine-tune.";
+
+export default function LocationMapModal({
+  initialLocation,
+  presets,
+  route,
+  updateRoute,
+  onSelectLocation,
+  onClose
+}) {
   const mapElRef = useRef(null);
   const mapRef = useRef(null);
   const pinRef = useRef(null);
   const storeLayerRef = useRef(null);
+  const searchAbortRef = useRef(null);
+  const lastFetchedQueryRef = useRef("");
 
   const [stores, setStores] = useState([]);
-  const [draft, setDraft] = useState(initialLocation);
-  const [query, setQuery] = useState("");
+  const [draft, setDraft] = useState(() => route?.draft || initialLocation);
+  const query = route?.mapQ ?? "";
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [locating, setLocating] = useState(false);
   const [statusError, setStatusError] = useState("");
   const [infoMessage, setInfoMessage] = useState(
-    initialLocation?.approximate
-      ? "ℹ️ Using approximate network location (device GPS unavailable) — drag 📍 to fine-tune."
-      : ""
+    (route?.draft || initialLocation)?.approximate ? APPROX_MSG : ""
   );
 
+  const commitDraft = useCallback(
+    (nextDraft, { replace = false } = {}) => {
+      setDraft(nextDraft);
+      updateRoute?.({ draft: nextDraft }, { replace });
+    },
+    [updateRoute]
+  );
+
+  // Sync draft when browser Back/Forward changes URL draft or parent passes a new initialLocation
   useEffect(() => {
-    setDraft(initialLocation);
-    if (initialLocation?.approximate) {
-      setInfoMessage("ℹ️ Using approximate network location (device GPS unavailable) — drag 📍 to fine-tune.");
-    }
-  }, [initialLocation]);
+    const next = route?.draft || initialLocation;
+    if (!next) return;
+    setDraft((prev) => {
+      if (
+        prev &&
+        prev.lat === next.lat &&
+        prev.lng === next.lng &&
+        prev.label === next.label &&
+        Boolean(prev.approximate) === Boolean(next.approximate)
+      ) {
+        return prev;
+      }
+      return next;
+    });
+    if (next.approximate) setInfoMessage(APPROX_MSG);
+  }, [route?.draft, initialLocation]);
 
   useEffect(() => {
     api.darkStores().then(setStores).catch(() => setStores([]));
   }, []);
+
+  const runSearch = useCallback(async (rawQuery) => {
+    const trimmed = rawQuery.trim();
+    if (!trimmed) {
+      setResults([]);
+      lastFetchedQueryRef.current = "";
+      return;
+    }
+
+    if (searchAbortRef.current) searchAbortRef.current.abort();
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+    lastFetchedQueryRef.current = trimmed;
+
+    setSearching(true);
+    setStatusError("");
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&q=${encodeURIComponent(trimmed)}`;
+      const res = await fetch(url, {
+        headers: { Accept: "application/json" },
+        signal: controller.signal
+      });
+      if (!res.ok) throw new Error("Address lookup failed");
+      const data = await res.json();
+      if (controller.signal.aborted) return;
+      const list = Array.isArray(data) ? data : [];
+      setResults(list);
+      if (list.length === 0) {
+        setStatusError("No matching address found. Try another street or click directly on the map.");
+      }
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+      lastFetchedQueryRef.current = "";
+      setStatusError("Could not search address right now. You can click directly on the map or pick a hub below.");
+    } finally {
+      if (searchAbortRef.current === controller) {
+        setSearching(false);
+      }
+    }
+  }, []);
+
+  useEffect(() => () => searchAbortRef.current?.abort(), []);
+
+  // Automatically restore search results on reload or Back/Forward when ?mapQ=...&mapSearch=1 is present
+  useEffect(() => {
+    const trimmed = (route?.mapQ || "").trim();
+    if (route?.mapSearch && trimmed) {
+      if (lastFetchedQueryRef.current !== trimmed) {
+        runSearch(trimmed);
+      }
+    } else if (!trimmed) {
+      lastFetchedQueryRef.current = "";
+      setResults([]);
+    }
+  }, [route?.mapSearch, route?.mapQ, runSearch]);
 
   const coverage = useMemo(() => findNearestStoreClient(stores, draft), [stores, draft]);
 
@@ -48,8 +135,9 @@ export default function LocationMapModal({ initialLocation, presets, onSelectLoc
   useEffect(() => {
     if (!mapElRef.current || mapRef.current) return undefined;
 
+    const startPoint = route?.draft || initialLocation;
     const map = L.map(mapElRef.current, {
-      center: [initialLocation.lat, initialLocation.lng],
+      center: [startPoint.lat, startPoint.lng],
       zoom: 13,
       zoomControl: true
     });
@@ -60,7 +148,7 @@ export default function LocationMapModal({ initialLocation, presets, onSelectLoc
     }).addTo(map);
 
     const storeLayer = L.layerGroup().addTo(map);
-    const pin = L.marker([initialLocation.lat, initialLocation.lng], {
+    const pin = L.marker([startPoint.lat, startPoint.lng], {
       draggable: true,
       icon: makeDivIcon("📍", "map-pin map-pin-customer")
     }).addTo(map);
@@ -68,7 +156,7 @@ export default function LocationMapModal({ initialLocation, presets, onSelectLoc
     const applyPoint = (lat, lng, label) => {
       setStatusError("");
       setInfoMessage("");
-      setDraft({
+      commitDraft({
         label: label || `Pinned (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
         lat: Number(lat.toFixed(6)),
         lng: Number(lng.toFixed(6))
@@ -132,45 +220,43 @@ export default function LocationMapModal({ initialLocation, presets, onSelectLoc
       marker.on("click", () => {
         setStatusError("");
         setInfoMessage("");
-        setDraft({
+        commitDraft({
           label: s.name.replace("Dark Store - ", ""),
           lat: s.lat,
           lng: s.lng
         });
       });
     }
-  }, [stores]);
+  }, [stores, commitDraft]);
+
+  const handleQueryChange = (val) => {
+    setStatusError("");
+    if (!val.trim()) {
+      setResults([]);
+      lastFetchedQueryRef.current = "";
+    }
+    updateRoute?.({ mapQ: val, mapSearch: false }, { replace: true, debounce: true });
+  };
 
   const handleSearch = async (e) => {
     e.preventDefault();
     const trimmed = query.trim();
     if (!trimmed) return;
-    setSearching(true);
-    setStatusError("");
-    try {
-      const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&q=${encodeURIComponent(trimmed)}`;
-      const res = await fetch(url, { headers: { Accept: "application/json" } });
-      if (!res.ok) throw new Error("Address lookup failed");
-      const data = await res.json();
-      setResults(Array.isArray(data) ? data : []);
-      if (!Array.isArray(data) || data.length === 0) {
-        setStatusError("No matching address found. Try another street or click directly on the map.");
-      }
-    } catch {
-      setStatusError("Could not search address right now. You can click directly on the map or pick a hub below.");
-    } finally {
-      setSearching(false);
-    }
+    updateRoute?.({ mapQ: trimmed, mapSearch: true });
+    await runSearch(trimmed);
   };
 
   const pickSearchResult = (item) => {
     const lat = Number(item.lat);
     const lng = Number(item.lon);
     const shortLabel = item.display_name.split(",").slice(0, 2).join(", ").trim();
-    setDraft({ label: shortLabel || "Selected address", lat, lng });
+    const nextDraft = { label: shortLabel || "Selected address", lat, lng };
+    setDraft(nextDraft);
     setResults([]);
     setStatusError("");
     setInfoMessage("");
+    lastFetchedQueryRef.current = "";
+    updateRoute?.({ draft: nextDraft, mapQ: shortLabel, mapSearch: false });
   };
 
   const handleUseGps = async () => {
@@ -179,9 +265,15 @@ export default function LocationMapModal({ initialLocation, presets, onSelectLoc
     setInfoMessage("");
     try {
       const detected = await detectLiveLocation();
-      setDraft({ label: detected.label, lat: detected.lat, lng: detected.lng });
+      const nextDraft = {
+        label: detected.label,
+        lat: detected.lat,
+        lng: detected.lng,
+        ...(detected.approximate ? { approximate: true } : {})
+      };
+      commitDraft(nextDraft);
       if (detected.approximate) {
-        setInfoMessage("ℹ️ Using approximate network location (device GPS unavailable) — drag 📍 to fine-tune.");
+        setInfoMessage(detected.osBlocked ? OS_BLOCKED_MSG : APPROX_MSG);
       }
     } catch (err) {
       if (err?.code === "PERMISSION_DENIED") {
@@ -199,7 +291,7 @@ export default function LocationMapModal({ initialLocation, presets, onSelectLoc
     const { store } = coverage.nearestAny;
     setStatusError("");
     setInfoMessage("");
-    setDraft({
+    commitDraft({
       label: store.name.replace("Dark Store - ", ""),
       lat: store.lat,
       lng: store.lng
@@ -219,7 +311,7 @@ export default function LocationMapModal({ initialLocation, presets, onSelectLoc
             type="search"
             placeholder="Search street or neighborhood (e.g. Rue de Rivoli, Paris)…"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => handleQueryChange(e.target.value)}
           />
           <button type="submit" className="map-action-btn" disabled={searching}>
             {searching ? "Searching…" : "Search"}
@@ -247,7 +339,7 @@ export default function LocationMapModal({ initialLocation, presets, onSelectLoc
               key={p.label}
               type="button"
               className={draft.label === p.label ? "chip active" : "chip"}
-              onClick={() => { setStatusError(""); setInfoMessage(""); setDraft(p); }}
+              onClick={() => { setStatusError(""); setInfoMessage(""); commitDraft(p); }}
             >
               🏬 {p.label}
             </button>
@@ -285,10 +377,7 @@ export default function LocationMapModal({ initialLocation, presets, onSelectLoc
           <button
             type="button"
             className="checkout map-confirm-btn"
-            onClick={() => {
-              onSelectLocation(draft);
-              onClose();
-            }}
+            onClick={() => onSelectLocation(draft)}
           >
             Confirm Location
           </button>
