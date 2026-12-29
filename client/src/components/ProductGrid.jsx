@@ -37,7 +37,7 @@ export default function ProductGrid({ products, cart, onChange }) {
             <div className="card-body">
               <h3 title={p.name}>{p.name}</h3>
               <p className="unit">{p.unit}</p>
-              {low && <p className="low">⚡ Only {p.stock} left</p>}
+              {low && <p className="low">Only {p.stock} left</p>}
             </div>
 
             <div className="card-foot">

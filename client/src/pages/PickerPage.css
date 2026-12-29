@@ -175,3 +175,12 @@
   border: 1px solid var(--accent-border);
   color: var(--accent-dark);
 }
+
+@media (max-width: 640px) {
+  .picker-page { padding: 16px 12px; }
+  .picker-header-bar { align-items: stretch; }
+  .picker-controls, .picker-controls label, .picker-controls select { width: 100%; font-size: 16px; }
+  .picker-lines li { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .picker-actions { width: 100%; }
+  .picker-actions button { flex: 1 1 auto; justify-content: center; }
+}

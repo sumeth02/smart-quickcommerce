@@ -1,4 +1,5 @@
 import { getCurrentCustomer } from "../api.js";
+import { IconCart, IconLock, IconSettings, IconStore, IconTruck, IconUser } from "./Icons.jsx";
 
 export default function ViewTabs({ view, onChange, user, onLogout }) {
   const customer = user ?? getCurrentCustomer();
@@ -9,45 +10,51 @@ export default function ViewTabs({ view, onChange, user, onLogout }) {
 
   return (
     <nav className="view-tabs" aria-label="Views">
-      <button className={view === "shop" ? "chip active" : "chip"} onClick={() => onChange("shop")}>
-        🛒 Shop
+      <button className={view === "shop" ? "chip active inline-icon-text" : "chip inline-icon-text"} onClick={() => onChange("shop")}>
+        <IconCart size={14} />
+        <span>Shop</span>
       </button>
 
       <button
-        className={view === "manager" || view === "login-manager" ? "chip active" : "chip"}
+        className={view === "manager" || view === "login-manager" ? "chip active inline-icon-text" : "chip inline-icon-text"}
         onClick={() => onChange(isManager ? "manager" : "login-manager")}
       >
-        🏬 Store Manager
+        <IconStore size={14} />
+        <span>Store Manager</span>
       </button>
 
       <button
-        className={view === "delivery" || view === "login-delivery" ? "chip active" : "chip"}
+        className={view === "delivery" || view === "login-delivery" ? "chip active inline-icon-text" : "chip inline-icon-text"}
         onClick={() => onChange(isDelivery ? "delivery" : "login-delivery")}
       >
-        🚚 Delivery
+        <IconTruck size={14} />
+        <span>Delivery</span>
       </button>
 
       {isAdmin && (
-        <button className={view === "admin" ? "chip active" : "chip"} onClick={() => onChange("admin")}>
-          ⚙️ Admin
+        <button className={view === "admin" ? "chip active inline-icon-text" : "chip inline-icon-text"} onClick={() => onChange("admin")}>
+          <IconSettings size={14} />
+          <span>Admin</span>
         </button>
       )}
 
       {!customer ? (
         <button
-          className={view === "login-user" || view === "register-user" ? "chip active" : "chip"}
+          className={view === "login-user" || view === "register-user" ? "chip active inline-icon-text" : "chip inline-icon-text"}
           onClick={() => onChange("login-user")}
         >
-          🔐 Login
+          <IconLock size={14} />
+          <span>Login</span>
         </button>
       ) : (
         view !== "shop" && (
           <button
-            className="chip"
+            className="chip inline-icon-text"
             onClick={onLogout}
             title={`Signed in as ${customer.name} (${role})`}
           >
-            👤 {customer.name} ({role}) · Log out
+            <IconUser size={14} />
+            <span>{customer.name} ({role}) · Log out</span>
           </button>
         )
       )}

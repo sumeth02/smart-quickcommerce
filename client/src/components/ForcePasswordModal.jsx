@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { api } from "../api.js";
+import { IconLock } from "./Icons.jsx";
 
 export default function ForcePasswordModal({ user, onPasswordUpdated, onLogout }) {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -39,7 +40,10 @@ export default function ForcePasswordModal({ user, onPasswordUpdated, onLogout }
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="force-pw-title">
       <div className="modal-content force-pw-modal">
-        <h2 id="force-pw-title" style={{ marginTop: 0 }}>🔐 Create New Password</h2>
+        <h2 id="force-pw-title" className="inline-icon-text" style={{ marginTop: 0 }}>
+          <IconLock size={20} />
+          <span>Create New Password</span>
+        </h2>
         <p style={{ color: "var(--muted)", fontSize: "0.9rem", marginTop: 0 }}>
           Hello <strong>{user?.name}</strong>, an administrator requires you to set a new password before continuing.
         </p>

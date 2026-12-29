@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api.js";
+import { IconAlert, IconBag, IconBox, IconCheck, IconClock, IconRefresh, IconTruck } from "../components/Icons.jsx";
 import "./PickerPage.css";
 
 const TARGET_SECONDS = 120;
@@ -196,7 +197,10 @@ export default function PickerPage({ route, updateRoute } = {}) {
     <main className="main picker-page">
       <div className="picker-header-bar">
         <div>
-          <h1>📦 Store Order Preparation</h1>
+          <h1 className="inline-icon-text">
+            <IconBox size={24} />
+            <span>Store Order Preparation</span>
+          </h1>
           <p className="picker-hint">
             Move orders through <strong>Packing your items</strong> and <strong>Packed &amp; ready</strong> (under 2 min target).
           </p>
@@ -218,18 +222,27 @@ export default function PickerPage({ route, updateRoute } = {}) {
               ))}
             </select>
           </label>
-          <button type="button" className="chip picker-refresh-btn" onClick={loadData}>
-            🔄 Refresh
+          <button type="button" className="chip picker-refresh-btn inline-icon-text" onClick={loadData}>
+            <IconRefresh size={14} />
+            <span>Refresh</span>
           </button>
         </div>
       </div>
 
-      {error && <p className="picker-error">⚠️ {error}</p>}
+      {error && (
+        <p className="picker-error inline-icon-text">
+          <IconAlert size={16} />
+          <span>{error}</span>
+        </p>
+      )}
 
       {result && (
-        <p className={result.withinTarget ? "picker-result ok" : "picker-result late"}>
-          Order #{result.orderId} marked <strong>Packed &amp; ready</strong> in {formatTime(result.seconds)}{" "}
-          {result.withinTarget ? "✅ within the 2-minute target" : "⏱️ over the 2-minute target"}
+        <p className={result.withinTarget ? "picker-result ok inline-icon-text" : "picker-result late inline-icon-text"}>
+          {result.withinTarget ? <IconCheck size={16} /> : <IconClock size={16} />}
+          <span>
+            Order #{result.orderId} marked <strong>Packed &amp; ready</strong> in {formatTime(result.seconds)}{" "}
+            {result.withinTarget ? "— within the 2-minute target" : "— over the 2-minute target"}
+          </span>
         </p>
       )}
 
@@ -237,11 +250,15 @@ export default function PickerPage({ route, updateRoute } = {}) {
         <section className="picker-card">
           <header className="picker-card-head">
             <div>
-              <h2>🧺 Packing your items · Order #{active.orderId}</h2>
+              <h2 className="inline-icon-text">
+                <IconBag size={18} />
+                <span>Packing your items · Order #{active.orderId}</span>
+              </h2>
               <small className="picker-hint">Scan each item or click Mark Packed &amp; Ready when finished.</small>
             </div>
-            <span className={elapsed > TARGET_SECONDS ? "picker-timer over" : "picker-timer"}>
-              ⏱ {formatTime(elapsed)}
+            <span className={elapsed > TARGET_SECONDS ? "picker-timer over inline-icon-text" : "picker-timer inline-icon-text"}>
+              <IconClock size={15} />
+              <span>{formatTime(elapsed)}</span>
             </span>
           </header>
 
@@ -260,11 +277,18 @@ export default function PickerPage({ route, updateRoute } = {}) {
                 </span>
                 <button
                   type="button"
-                  className="chip"
+                  className="chip inline-icon-text"
                   onClick={() => scan(line.productId)}
                   disabled={line.scanned >= line.required}
                 >
-                  {line.scanned >= line.required ? "✓ Scanned" : "Scan +1"}
+                  {line.scanned >= line.required ? (
+                    <>
+                      <IconCheck size={14} />
+                      <span>Scanned</span>
+                    </>
+                  ) : (
+                    "Scan +1"
+                  )}
                 </button>
               </li>
             ))}
@@ -272,17 +296,19 @@ export default function PickerPage({ route, updateRoute } = {}) {
 
           <div className="picker-actions">
             {active.complete ? (
-              <button type="button" className="chip active picker-pack" onClick={packActive}>
-                📦 Mark Packed &amp; Ready
+              <button type="button" className="chip active picker-pack inline-icon-text" onClick={packActive}>
+                <IconBox size={15} />
+                <span>Mark Packed &amp; Ready</span>
               </button>
             ) : (
               <button
                 type="button"
-                className="chip active picker-pack"
+                className="chip active picker-pack inline-icon-text"
                 disabled={busyId === active.orderId}
                 onClick={() => quickPackOrder({ id: active.orderId, items: active.lines }, active.lines)}
               >
-                {busyId === active.orderId ? "Packing…" : "📦 Scan All & Mark Packed & Ready"}
+                <IconBox size={15} />
+                <span>{busyId === active.orderId ? "Packing…" : "Scan All & Mark Packed & Ready"}</span>
               </button>
             )}
             <button
@@ -300,7 +326,10 @@ export default function PickerPage({ route, updateRoute } = {}) {
       ) : (
         <>
           <section className="picker-card">
-            <h2>✅ New Orders to Pack ({placedOrders.length})</h2>
+            <h2 className="inline-icon-text">
+              <IconCheck size={18} />
+              <span>New Orders to Pack ({placedOrders.length})</span>
+            </h2>
             {placedOrders.length === 0 ? (
               <p className="picker-hint">No newly placed orders waiting to start packing.</p>
             ) : (
@@ -315,11 +344,12 @@ export default function PickerPage({ route, updateRoute } = {}) {
                     </div>
                     <button
                       type="button"
-                      className="chip active"
+                      className="chip active inline-icon-text"
                       disabled={busyId === order.id}
                       onClick={() => startPacking(order)}
                     >
-                      {busyId === order.id ? "Starting…" : "🧺 Start Packing"}
+                      <IconBag size={14} />
+                      <span>{busyId === order.id ? "Starting…" : "Start Packing"}</span>
                     </button>
                   </li>
                 ))}
@@ -328,7 +358,10 @@ export default function PickerPage({ route, updateRoute } = {}) {
           </section>
 
           <section className="picker-card">
-            <h2>🧺 Packing your items ({pickingOrders.length})</h2>
+            <h2 className="inline-icon-text">
+              <IconBag size={18} />
+              <span>Packing your items ({pickingOrders.length})</span>
+            </h2>
             {pickingOrders.length === 0 ? (
               <p className="picker-hint">No orders currently being packed.</p>
             ) : (
@@ -356,11 +389,12 @@ export default function PickerPage({ route, updateRoute } = {}) {
                         </button>
                         <button
                           type="button"
-                          className="chip active"
+                          className="chip active inline-icon-text"
                           disabled={busyId === order.id}
                           onClick={() => quickPackOrder(order)}
                         >
-                          {busyId === order.id ? "Packing…" : "📦 Mark Packed & Ready"}
+                          <IconBox size={14} />
+                          <span>{busyId === order.id ? "Packing…" : "Mark Packed & Ready"}</span>
                         </button>
                       </div>
                     </li>
@@ -371,7 +405,10 @@ export default function PickerPage({ route, updateRoute } = {}) {
           </section>
 
           <section className="picker-card">
-            <h2>📦 Packed &amp; ready ({packedOrders.length})</h2>
+            <h2 className="inline-icon-text">
+              <IconBox size={18} />
+              <span>Packed &amp; ready ({packedOrders.length})</span>
+            </h2>
             {packedOrders.length === 0 ? (
               <p className="picker-hint">No packed orders waiting for rider pickup yet.</p>
             ) : (
@@ -390,7 +427,10 @@ export default function PickerPage({ route, updateRoute } = {}) {
                           {task?.pickDurationSeconds != null ? ` · Packed in ${formatTime(task.pickDurationSeconds)}` : ""}
                         </small>
                       </div>
-                      <span className="picker-ready-note">🚚 Waiting for Delivery Partner</span>
+                      <span className="picker-ready-note inline-icon-text">
+                        <IconTruck size={15} />
+                        <span>Waiting for Delivery Partner</span>
+                      </span>
                     </li>
                   );
                 })}

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { api, logout } from "../api.js";
+import { IconStore, IconTruck, IconUser } from "../components/Icons.jsx";
 import "./RoleLoginPage.css";
 
 const PORTAL_META = {
   user: {
-    icon: "👤",
+    Icon: IconUser,
     title: "Customer Login",
     subtitle: "Sign in to browse fresh groceries, track 10-minute orders, and manage your cart.",
     allowSignUp: true,
@@ -12,7 +13,7 @@ const PORTAL_META = {
     targetView: "shop"
   },
   delivery: {
-    icon: "🚚",
+    Icon: IconTruck,
     title: "Delivery Person Login",
     subtitle: "Sign in with your Delivery Partner account to accept and deliver placed orders.",
     allowSignUp: false,
@@ -20,7 +21,7 @@ const PORTAL_META = {
     targetView: "delivery"
   },
   manager: {
-    icon: "🏬",
+    Icon: IconStore,
     title: "Store Manager Login",
     subtitle: "Sign in with your Store Manager account to pick, pack, and manage store products.",
     allowSignUp: false,
@@ -31,6 +32,7 @@ const PORTAL_META = {
 
 export default function RoleLoginPage({ portal = "user", mode = "login", onPortalChange, onLoginSuccess }) {
   const meta = PORTAL_META[portal] || PORTAL_META.user;
+  const HeaderIcon = meta.Icon;
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -84,7 +86,7 @@ export default function RoleLoginPage({ portal = "user", mode = "login", onPorta
     <div className="role-login-page">
       <div className="role-login-card">
         <div className="role-login-header">
-          <span className="role-login-icon">{meta.icon}</span>
+          <span className="role-login-icon"><HeaderIcon size={24} /></span>
           <h1>{meta.title}</h1>
           <p>{meta.subtitle}</p>
         </div>
@@ -190,17 +192,19 @@ export default function RoleLoginPage({ portal = "user", mode = "login", onPorta
               <div className="role-switch-links">
                 <button
                   type="button"
-                  className="role-switch-btn"
+                  className="role-switch-btn inline-icon-text"
                   onClick={() => { setError(""); onPortalChange("login-delivery"); }}
                 >
-                  🚚 Login as Delivery Person
+                  <IconTruck size={15} />
+                  <span>Login as Delivery Person</span>
                 </button>
                 <button
                   type="button"
-                  className="role-switch-btn"
+                  className="role-switch-btn inline-icon-text"
                   onClick={() => { setError(""); onPortalChange("login-manager"); }}
                 >
-                  🏬 Login as Store Manager
+                  <IconStore size={15} />
+                  <span>Login as Store Manager</span>
                 </button>
               </div>
             </>
@@ -210,26 +214,29 @@ export default function RoleLoginPage({ portal = "user", mode = "login", onPorta
               <div className="role-switch-links">
                 <button
                   type="button"
-                  className="role-switch-btn"
+                  className="role-switch-btn inline-icon-text"
                   onClick={() => { setError(""); onPortalChange("login-user"); }}
                 >
-                  👤 Customer Login
+                  <IconUser size={15} />
+                  <span>Customer Login</span>
                 </button>
                 {portal === "delivery" ? (
                   <button
                     type="button"
-                    className="role-switch-btn"
+                    className="role-switch-btn inline-icon-text"
                     onClick={() => { setError(""); onPortalChange("login-manager"); }}
                   >
-                    🏬 Store Manager Login
+                    <IconStore size={15} />
+                    <span>Store Manager Login</span>
                   </button>
                 ) : (
                   <button
                     type="button"
-                    className="role-switch-btn"
+                    className="role-switch-btn inline-icon-text"
                     onClick={() => { setError(""); onPortalChange("login-delivery"); }}
                   >
-                    🚚 Delivery Person Login
+                    <IconTruck size={15} />
+                    <span>Delivery Person Login</span>
                   </button>
                 )}
               </div>

@@ -42,9 +42,15 @@
 }
 
 .role-login-icon {
-  font-size: 2rem;
-  display: inline-block;
-  margin-bottom: 6px;
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 10px;
+  border-radius: 15px;
+  background: var(--brand-soft);
+  border: 1px solid var(--brand-border);
+  color: var(--brand-dark);
 }
 
 .role-login-header h1 {
@@ -173,4 +179,12 @@
 .role-switch-btn:hover {
   border-color: var(--brand);
   background: var(--brand-soft);
+}
+
+@media (max-width: 540px) {
+  .role-login-page { margin: 16px auto; padding: 0 12px; }
+  .role-login-card { padding: 18px 16px; }
+  .role-login-form input { font-size: 16px; }
+  .role-switch-links { flex-direction: column; }
+  .role-switch-btn { width: 100%; justify-content: center; min-height: 42px; }
 }

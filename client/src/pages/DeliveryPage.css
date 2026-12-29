@@ -140,3 +140,13 @@
   border: 1px solid var(--accent-border);
   color: var(--accent-dark);
 }
+
+@media (max-width: 640px) {
+  .delivery-page { padding: 16px 12px; }
+  .delivery-header h1 { font-size: 1.4rem; }
+  .rider-controls { width: 100%; }
+  .rider-controls label, .rider-controls select { width: 100%; font-size: 16px; }
+  .delivery-card { flex-direction: column; align-items: stretch; }
+  .delivery-actions { flex-wrap: wrap; }
+  .delivery-btn { flex: 1 1 auto; text-align: center; min-height: 42px; }
+}

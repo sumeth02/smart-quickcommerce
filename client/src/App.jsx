@@ -13,6 +13,7 @@ import RoleLoginPage from "./pages/RoleLoginPage.jsx";
 import Footer from "./components/Footer.jsx";
 import useRoute from "./hooks/useRoute.js";
 import logoImg from "./assets/logo.png";
+import { IconBolt, IconClock, IconLeaf, IconMap, IconMapPin, IconSettings, IconStore, IconTag, IconTruck, IconUser } from "./components/Icons.jsx";
 
 export const LOCATIONS = [
   { label: "La Défense", lat: 48.8925, lng: 2.2365 },
@@ -41,10 +42,10 @@ function getInitialCart() {
   }
 }
 
-const ROLE_LABELS = {
-  delivery: "🚚 Delivery Partner",
-  manager: "🏬 Store Manager",
-  admin: "⚙️ Store Admin"
+const ROLE_META = {
+  delivery: { label: "Delivery Partner", Icon: IconTruck },
+  manager: { label: "Store Manager", Icon: IconStore },
+  admin: { label: "Store Admin", Icon: IconSettings }
 };
 
 function RoleHeader({ onGoHome, roleBadge, user, onLogout }) {
@@ -53,6 +54,9 @@ function RoleHeader({ onGoHome, roleBadge, user, onLogout }) {
     e.preventDefault();
     onGoHome();
   };
+
+  const roleInfo = ROLE_META[user?.role];
+  const RoleIcon = roleInfo?.Icon;
 
   return (
     <header className="role-header">
@@ -67,9 +71,13 @@ function RoleHeader({ onGoHome, roleBadge, user, onLogout }) {
       <div className="role-header-right">
         {user ? (
           <>
-            <span className="role-pill">{ROLE_LABELS[user.role] || user.role}</span>
-            <button type="button" className="ghost" onClick={onLogout}>
-              👤 {user.name} · Log out
+            <span className="role-pill inline-icon-text">
+              {RoleIcon && <RoleIcon size={14} />}
+              {roleInfo?.label || user.role}
+            </span>
+            <button type="button" className="ghost inline-icon-text" onClick={onLogout}>
+              <IconUser size={15} />
+              <span>{user.name} · Log out</span>
             </button>
           </>
         ) : (
@@ -369,15 +377,17 @@ export default function App() {
       <main className="main">
         {catalogError ? (
           <div className="empty-state">
-            <span className="empty-emoji">📍</span>
+            <span className="empty-icon"><IconMapPin size={28} /></span>
             <h2>We don't deliver to {location.label} yet</h2>
             <p>{catalogError}. Open the map to pick a spot inside our 3 km Paris delivery zones or switch to a dark store hub.</p>
             <div className="empty-actions">
-              <button type="button" className="cart-btn" onClick={() => openMap()}>
-                🗺️ Open Map &amp; Pick Location
+              <button type="button" className="cart-btn inline-icon-text" onClick={() => openMap()}>
+                <IconMap size={16} />
+                <span>Open Map &amp; Pick Location</span>
               </button>
-              <button type="button" className="ghost" onClick={() => setLocation(LOCATIONS[1])}>
-                ⚡ Switch to Bastille Hub
+              <button type="button" className="ghost inline-icon-text" onClick={() => setLocation(LOCATIONS[1])}>
+                <IconStore size={16} />
+                <span>Switch to Bastille Hub</span>
               </button>
             </div>
           </div>
@@ -387,33 +397,42 @@ export default function App() {
           <>
             <section className="hero">
               <div>
-                <p className="hero-kicker">⚡ QuickCommerce by ViteMart</p>
+                <p className="hero-kicker inline-icon-text">
+                  <IconBolt size={13} />
+                  <span>QuickCommerce by ViteMart</span>
+                </p>
                 <h1>Groceries &amp; essentials in <span>10 minutes</span></h1>
                 <p className="hero-sub">From {catalog.store.name} · Direct to your doorstep</p>
               </div>
               <div className="hero-badges-group">
-                <div className="hero-badge">⚡ {catalog.store.distanceKm ?? "–"} km away</div>
-                <div className="hero-badge highlight">🎉 Free delivery above €30</div>
+                <div className="hero-badge inline-icon-text">
+                  <IconMapPin size={14} />
+                  <span>{catalog.store.distanceKm ?? "–"} km away</span>
+                </div>
+                <div className="hero-badge highlight inline-icon-text">
+                  <IconTag size={14} />
+                  <span>Free delivery above €30</span>
+                </div>
               </div>
             </section>
 
             <div className="zepto-perks-bar">
               <div className="perk-item">
-                <span className="perk-icon">⏱️</span>
+                <span className="perk-icon"><IconClock size={19} /></span>
                 <div>
                   <strong>Superfast Delivery</strong>
-                  <small>Under 10-15 mins</small>
+                  <small>Under 10–15 mins</small>
                 </div>
               </div>
               <div className="perk-item">
-                <span className="perk-icon">🏷️</span>
+                <span className="perk-icon"><IconTag size={19} /></span>
                 <div>
                   <strong>Best Prices &amp; Offers</strong>
                   <small>Pocket-friendly deals</small>
                 </div>
               </div>
               <div className="perk-item">
-                <span className="perk-icon">🥬</span>
+                <span className="perk-icon"><IconLeaf size={19} /></span>
                 <div>
                   <strong>Fresh &amp; Handpicked</strong>
                   <small>Direct from dark stores</small>
