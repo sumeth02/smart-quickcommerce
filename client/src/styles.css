@@ -63,16 +63,13 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 }
 .brand small { color: var(--muted); font-size: 0.78rem; font-weight: 500; }
 .logo {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 42px;
   height: 42px;
   border-radius: 13px;
-  background: linear-gradient(135deg, var(--brand), var(--accent));
-  color: #fff;
-  font-weight: 800;
-  font-size: 0.95rem;
+  object-fit: cover;
   box-shadow: 0 6px 14px rgba(29, 78, 216, 0.25);
+  transition: transform 0.15s ease;
 }
 .location {
   display: flex;

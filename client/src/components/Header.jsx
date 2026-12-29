@@ -57,10 +57,10 @@ export default function Header({
 
   return (
     <header className="header">
-      <a href="/" className="brand" onClick={handleBrandClick} aria-label="QuickBasket Home">
-        <span className="logo">QB</span>
+      <a href="/" className="brand" onClick={handleBrandClick} aria-label="ViteMart Home">
+        <img src="/logo.png" alt="ViteMart" className="logo" width="42" height="42" />
         <div>
-          <strong>QuickBasket</strong>
+          <strong>ViteMart</strong>
           <small>{store ? `⚡ ~10 min · ${store.name.replace("Dark Store - ", "")}` : "Finding your store…"}</small>
         </div>
       </a>
