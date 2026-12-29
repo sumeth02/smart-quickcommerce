@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
 import DeliveryRouteMap from "./DeliveryRouteMap.jsx";
+import { IconBag, IconBox, IconCheck, IconClock, IconClose, IconHome, IconReceipt, IconTruck } from "./Icons.jsx";
 
 const STEPS = [
-  { status: "PLACED", label: "Order confirmed", icon: "✅" },
-  { status: "PICKING", label: "Packing your items", icon: "🧺" },
-  { status: "PACKED", label: "Packed & ready", icon: "📦" },
-  { status: "OUT_FOR_DELIVERY", label: "Rider on the way", icon: "🛵" },
-  { status: "DELIVERED", label: "Delivered", icon: "🏠" }
+  { status: "PLACED", label: "Order confirmed", Icon: IconCheck },
+  { status: "PICKING", label: "Packing your items", Icon: IconBag },
+  { status: "PACKED", label: "Packed & ready", Icon: IconBox },
+  { status: "OUT_FOR_DELIVERY", label: "Rider on the way", Icon: IconTruck },
+  { status: "DELIVERED", label: "Delivered", Icon: IconHome }
 ];
 
 const time = (iso) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -50,14 +51,17 @@ export default function OrderTracking({ orderId, customerId, onSelect, onClose, 
       <aside className="panel" onClick={(e) => e.stopPropagation()} aria-label="Orders">
         <div className="panel-head">
           <h2>{orderId === "list" ? "My orders" : `Order #${orderId}`}</h2>
-          <button className="icon" onClick={onClose} aria-label="Close">✕</button>
+          <button className="icon" onClick={onClose} aria-label="Close"><IconClose size={16} /></button>
         </div>
 
         {error && <p className="error">{error}</p>}
 
         {orderId === "list" ? (
           orders.length === 0 ? (
-            <div className="empty-state"><span className="empty-emoji">🧾</span><p>No orders yet.</p></div>
+            <div className="empty-state">
+              <span className="empty-icon"><IconReceipt size={28} /></span>
+              <p>No orders yet.</p>
+            </div>
           ) : (
             <ul className="order-list">
               {[...orders].reverse().map((o) => (
@@ -78,8 +82,18 @@ export default function OrderTracking({ orderId, customerId, onSelect, onClose, 
             {order.status === "CANCELLED" ? (
               <div className="eta-banner cancelled">Order cancelled — your items were returned to stock.</div>
             ) : (
-              <div className="eta-banner">
-                {order.status === "DELIVERED" ? "Delivered. Enjoy! 🎉" : `⚡ Arriving in about ${order.etaMinutes} minutes`}
+              <div className="eta-banner inline-banner">
+                {order.status === "DELIVERED" ? (
+                  <>
+                    <IconCheck size={16} />
+                    <span>Delivered. Enjoy!</span>
+                  </>
+                ) : (
+                  <>
+                    <IconClock size={16} />
+                    <span>Arriving in about {order.etaMinutes} minutes</span>
+                  </>
+                )}
               </div>
             )}
 
@@ -92,12 +106,12 @@ export default function OrderTracking({ orderId, customerId, onSelect, onClose, 
             )}
 
             <ol className="timeline">
-              {STEPS.map((step) => {
-                const hit = reached(step.status);
+              {STEPS.map(({ status, label, Icon }) => {
+                const hit = reached(status);
                 return (
-                  <li key={step.status} className={hit ? "done" : ""}>
-                    <span className="dot">{step.icon}</span>
-                    <div><strong>{step.label}</strong>{hit && <small>{time(hit.at)}</small>}</div>
+                  <li key={status} className={hit ? "done" : ""}>
+                    <span className="dot"><Icon size={16} /></span>
+                    <div><strong>{label}</strong>{hit && <small>{time(hit.at)}</small>}</div>
                   </li>
                 );
               })}

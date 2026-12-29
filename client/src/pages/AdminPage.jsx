@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, getCurrentCustomer, isOwnerCustomer } from "../api.js";
 import ProductManager from "../components/ProductManager.jsx";
+import { IconBag, IconSettings, IconUsers } from "../components/Icons.jsx";
 import "./AdminPage.css";
 
 const ROLE_OPTIONS = [
@@ -202,24 +203,29 @@ export default function AdminPage({ onProductsChanged, route, updateRoute } = {}
   return (
     <div className="admin-page">
       <div className="admin-header">
-        <h1>⚙️ Store Administration</h1>
+        <h1 className="inline-icon-text">
+          <IconSettings size={24} />
+          <span>Store Administration</span>
+        </h1>
         <p>Manage user accounts, roles, password reset policies, product catalog, and inventory.</p>
       </div>
 
       <div className="manager-tabs" role="tablist" aria-label="Admin Sections">
         <button
           type="button"
-          className={tab === "users" ? "chip active" : "chip"}
+          className={tab === "users" ? "chip active inline-icon-text" : "chip inline-icon-text"}
           onClick={() => updateRoute?.({ adminTab: "users" })}
         >
-          👥 Accounts &amp; Roles
+          <IconUsers size={15} />
+          <span>Accounts &amp; Roles</span>
         </button>
         <button
           type="button"
-          className={tab === "products" ? "chip active" : "chip"}
+          className={tab === "products" ? "chip active inline-icon-text" : "chip inline-icon-text"}
           onClick={() => updateRoute?.({ adminTab: "products" })}
         >
-          🛍️ Add &amp; Manage Products
+          <IconBag size={15} />
+          <span>Add &amp; Manage Products</span>
         </button>
       </div>
 

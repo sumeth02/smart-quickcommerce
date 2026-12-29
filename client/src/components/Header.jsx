@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api, getCurrentCustomer, logout } from "../api.js";
 import { detectLiveLocation, findNearestStoreClient } from "../utils/geolocation.js";
 import logoImg from "../assets/logo.png";
+import { IconCart, IconMap, IconUser } from "./Icons.jsx";
 
 export default function Header({
   location, locations, onLocationChange, store, search, onSearch,
@@ -58,7 +59,7 @@ export default function Header({
         <img src={logoImg} alt="ViteMart" className="logo" width="42" height="42" />
         <div>
           <strong>ViteMart</strong>
-          <small>{store ? `⚡ ~10 min · ${store.name.replace("Dark Store - ", "")}` : "Finding your store…"}</small>
+          <small>{store ? `~10 min · ${store.name.replace("Dark Store - ", "")}` : "Finding your store…"}</small>
         </div>
       </a>
 
@@ -79,18 +80,19 @@ export default function Header({
               <option key={l.label} value={l.label}>{l.label}</option>
             ))}
             {!isPreset && <option value={location.label}>{location.label}</option>}
-            <option value="__gps">📍 Current location</option>
-            <option value="__map">🗺️ Choose on map…</option>
+            <option value="__gps">Use current location</option>
+            <option value="__map">Choose on map…</option>
           </select>
         </label>
         <button
           type="button"
-          className="map-trigger-btn"
+          className="map-trigger-btn inline-icon-text"
           onClick={() => { setGeoError(""); onOpenMap?.(); }}
           title="Open interactive map to pick delivery location"
           aria-label="Open delivery location map"
         >
-          🗺️ Map
+          <IconMap size={15} />
+          <span>Map</span>
         </button>
         {geoError && <span className="geo-error-note">{geoError}</span>}
       </div>
@@ -105,13 +107,20 @@ export default function Header({
 
       <div className="header-actions">
         {activeUser ? (
-          <button className="ghost" onClick={handleLogoutClick} title="Log out">👤 {activeUser.name} · Log out</button>
+          <button className="ghost inline-icon-text" onClick={handleLogoutClick} title="Log out">
+            <IconUser size={15} />
+            <span>{activeUser.name} · Log out</span>
+          </button>
         ) : (
-          <button className="ghost" onClick={() => onOpenLogin?.()}>Log in</button>
+          <button className="ghost inline-icon-text" onClick={() => onOpenLogin?.()}>
+            <IconUser size={15} />
+            <span>Log in</span>
+          </button>
         )}
         <button className="ghost" onClick={onOpenOrders}>My orders</button>
-        <button className="cart-btn" onClick={onOpenCart}>
-          🛒 {cartCount > 0 ? `${cartCount} · €${cartTotal.toFixed(2)}` : "Cart"}
+        <button className="cart-btn inline-icon-text" onClick={onOpenCart}>
+          <IconCart size={16} />
+          <span>{cartCount > 0 ? `${cartCount} · €${cartTotal.toFixed(2)}` : "Cart"}</span>
         </button>
       </div>
     </header>

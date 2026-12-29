@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, getCurrentCustomer } from "../api.js";
+import { IconCheck, IconRefresh, IconTruck } from "../components/Icons.jsx";
 import "./DeliveryPage.css";
 
 const ACCEPTABLE_STATUSES = new Set(["PLACED", "PICKING", "PACKED"]);
@@ -95,12 +96,16 @@ export default function DeliveryPage({ route, updateRoute } = {}) {
     <div className="delivery-page">
       <div className="delivery-header">
         <div>
-          <h1>🚚 Delivery Partner Dashboard</h1>
+          <h1 className="inline-icon-text">
+            <IconTruck size={24} />
+            <span>Delivery Partner Dashboard</span>
+          </h1>
           <p>Signed in as <strong>{currentUser?.name}</strong> ({currentUser?.role})</p>
         </div>
         <div className="rider-controls">
-          <button type="button" className="chip" onClick={() => loadAll()}>
-            🔄 Refresh
+          <button type="button" className="chip inline-icon-text" onClick={() => loadAll()}>
+            <IconRefresh size={14} />
+            <span>Refresh</span>
           </button>
           <label>
             <span>Rider Profile</span>
@@ -209,8 +214,9 @@ export default function DeliveryPage({ route, updateRoute } = {}) {
                     </button>
                   )}
                   {(d.status === "ASSIGNED" || d.status === "PICKED_UP" || d.status === "IN_TRANSIT") && (
-                    <button type="button" className="delivery-btn done" onClick={() => handleAdvanceStatus(d.id, "DELIVERED")}>
-                      Mark Delivered ✓
+                    <button type="button" className="delivery-btn done inline-icon-text" onClick={() => handleAdvanceStatus(d.id, "DELIVERED")}>
+                      <IconCheck size={15} />
+                      <span>Mark Delivered</span>
                     </button>
                   )}
                 </div>

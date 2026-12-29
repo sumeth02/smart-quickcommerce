@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
+import { IconBag, IconCard, IconCash, IconClock, IconClose, IconSmartphone } from "./Icons.jsx";
 
 const PAYMENT_OPTIONS = [
-  { value: "card", label: "💳 Card" },
-  { value: "wallet", label: "📱 Wallet" },
-  { value: "cash_on_delivery", label: "💶 Cash on delivery" }
+  { value: "card", label: "Card", Icon: IconCard },
+  { value: "wallet", label: "Wallet", Icon: IconSmartphone },
+  { value: "cash_on_delivery", label: "Cash on delivery", Icon: IconCash }
 ];
 
 export default function CartPanel({
@@ -70,14 +71,20 @@ export default function CartPanel({
       <aside className="panel" onClick={(e) => e.stopPropagation()} aria-label="Cart">
         <div className="panel-head">
           <h2>My cart</h2>
-          <button className="icon" onClick={onClose} aria-label="Close cart">✕</button>
+          <button className="icon" onClick={onClose} aria-label="Close cart"><IconClose size={16} /></button>
         </div>
 
         {items.length === 0 ? (
-          <div className="empty-state"><span className="empty-emoji">🧺</span><p>Your cart is empty.</p></div>
+          <div className="empty-state">
+            <span className="empty-icon"><IconBag size={28} /></span>
+            <p>Your cart is empty.</p>
+          </div>
         ) : (
           <>
-            <div className="eta-banner">⚡ Delivery in {quote?.etaMinutes ?? "~10"} minutes</div>
+            <div className="eta-banner inline-banner">
+              <IconClock size={16} />
+              <span>Delivery in {quote?.etaMinutes ?? "~10"} minutes</span>
+            </div>
             <ul className="cart-lines">
               {items.map(({ productId, quantity }) => {
                 const p = products.find((x) => x.id === productId);
@@ -118,10 +125,11 @@ export default function CartPanel({
 
             <fieldset className="pay">
               <legend>Payment method</legend>
-              {PAYMENT_OPTIONS.map((o) => (
-                <label key={o.value} className={method === o.value ? "pay-opt active" : "pay-opt"}>
-                  <input type="radio" name="pay" value={o.value} checked={method === o.value} onChange={() => setMethod(o.value)} />
-                  {o.label}
+              {PAYMENT_OPTIONS.map(({ value, label, Icon }) => (
+                <label key={value} className={method === value ? "pay-opt active" : "pay-opt"}>
+                  <input type="radio" name="pay" value={value} checked={method === value} onChange={() => setMethod(value)} />
+                  <Icon size={16} />
+                  <span>{label}</span>
                 </label>
               ))}
             </fieldset>

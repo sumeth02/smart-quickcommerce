@@ -8,6 +8,10 @@ import {
   reverseGeocode,
   searchAddresses
 } from "../utils/geolocation.js";
+import { IconAlert, IconCheck, IconClose, IconCrosshair, IconMap, IconMapPin, IconStore } from "./Icons.jsx";
+
+const PIN_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
+const STORE_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 4.5 4h15L21 9"/><path d="M5 12v8h14v-8"/><path d="M9 20v-5h6v5"/></svg>';
 
 const DRAFT_STORAGE_KEY = "sqgs.mapDraft";
 
@@ -32,9 +36,9 @@ function saveDraft(draft) {
   }
 }
 
-function makeDivIcon(emoji, className) {
+function makeDivIcon(svgHtml, className) {
   return L.divIcon({
-    html: `<span class="map-pin-inner">${emoji}</span>`,
+    html: `<span class="map-pin-inner">${svgHtml}</span>`,
     className,
     iconSize: [34, 34],
     iconAnchor: [17, 17]
@@ -195,7 +199,7 @@ export default function LocationMapModal({
     const storeLayer = L.layerGroup().addTo(map);
     const pin = L.marker([startPoint.lat, startPoint.lng], {
       draggable: true,
-      icon: makeDivIcon("📍", "map-pin map-pin-customer")
+      icon: makeDivIcon(PIN_SVG, "map-pin map-pin-customer")
     }).addTo(map);
 
     map.on("click", (e) => {
@@ -249,7 +253,7 @@ export default function LocationMapModal({
       }).addTo(layer);
 
       const marker = L.marker([s.lat, s.lng], {
-        icon: makeDivIcon("🏬", "map-pin map-pin-store")
+        icon: makeDivIcon(STORE_SVG, "map-pin map-pin-store")
       }).addTo(layer);
 
       marker.bindTooltip(`${s.name} (${s.radiusKm} km zone)`, { direction: "top" });
@@ -342,23 +346,29 @@ export default function LocationMapModal({
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="map-picker-title" onClick={handleClose}>
       <div className="modal-content map-modal" onClick={(e) => e.stopPropagation()}>
         <div className="panel-head">
-          <h2 id="map-picker-title">🗺️ Choose Delivery Location</h2>
-          <button type="button" className="icon" onClick={handleClose} aria-label="Close map">✕</button>
+          <h2 id="map-picker-title" className="inline-icon-text">
+            <IconMap size={20} />
+            <span>Choose Delivery Location</span>
+          </h2>
+          <button type="button" className="icon" onClick={handleClose} aria-label="Close map">
+            <IconClose size={16} />
+          </button>
         </div>
 
         <form className="map-search-row" onSubmit={handleSearch}>
           <input
             ref={searchInputRef}
             type="search"
-            placeholder="Enter your street or neighborhood (e.g. Rue de Rivoli, Paris)…"
+            placeholder="Search street or neighborhood (e.g. Rue de Rivoli)…"
             value={query}
             onChange={(e) => handleQueryChange(e.target.value)}
           />
           <button type="submit" className="map-action-btn" disabled={searching}>
             {searching ? "Searching…" : "Search"}
           </button>
-          <button type="button" className="map-action-btn gps" onClick={handleUseCurrentLocation} disabled={locating}>
-            {locating ? "Locating…" : "📍 Current location"}
+          <button type="button" className="map-action-btn gps inline-icon-text" onClick={handleUseCurrentLocation} disabled={locating}>
+            <IconCrosshair size={15} />
+            <span>{locating ? "Locating…" : "Current location"}</span>
           </button>
         </form>
 
@@ -366,8 +376,9 @@ export default function LocationMapModal({
           <ul className="map-search-results">
             {results.map((r) => (
               <li key={r.place_id}>
-                <button type="button" onClick={() => pickSearchResult(r)}>
-                  📍 {r.display_name}
+                <button type="button" className="inline-icon-text" onClick={() => pickSearchResult(r)}>
+                  <IconMapPin size={14} />
+                  <span>{r.display_name}</span>
                 </button>
               </li>
             ))}
@@ -379,7 +390,7 @@ export default function LocationMapModal({
             <button
               key={p.label}
               type="button"
-              className={draft.label === p.label ? "chip active" : "chip"}
+              className={draft.label === p.label ? "chip active inline-icon-text" : "chip inline-icon-text"}
               onClick={() => {
                 reverseAbortRef.current?.abort();
                 setResolvingAddress(false);
@@ -387,7 +398,8 @@ export default function LocationMapModal({
                 commitDraft(p);
               }}
             >
-              🏬 {p.label}
+              <IconStore size={14} />
+              <span>{p.label}</span>
             </button>
           ))}
         </div>
@@ -400,12 +412,16 @@ export default function LocationMapModal({
         {stores.length > 0 && (
           coverage.nearestCovered ? (
             <div className="map-status ok">
-              ✅ Delivered by <strong>{coverage.nearestCovered.store.name}</strong> ({coverage.nearestCovered.distanceKm} km away · ~10 min)
+              <span className="inline-icon-text">
+                <IconCheck size={16} />
+                <span>Delivered by <strong>{coverage.nearestCovered.store.name}</strong> ({coverage.nearestCovered.distanceKm} km away · ~10 min)</span>
+              </span>
             </div>
           ) : coverage.nearestAny ? (
             <div className="map-status warn">
-              <span>
-                ⚠️ Outside delivery zone ({coverage.nearestAny.distanceKm} km from {coverage.nearestAny.store.name}; max {coverage.nearestAny.store.radiusKm} km).
+              <span className="inline-icon-text">
+                <IconAlert size={16} />
+                <span>Outside delivery zone ({coverage.nearestAny.distanceKm} km from {coverage.nearestAny.store.name}; max {coverage.nearestAny.store.radiusKm} km).</span>
               </span>
               <button type="button" className="map-snap-btn" onClick={snapToNearestStore}>
                 Use {coverage.nearestAny.store.name.replace("Dark Store - ", "")}

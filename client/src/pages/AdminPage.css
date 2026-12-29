@@ -332,3 +332,21 @@
   margin-bottom: 20px;
   flex-wrap: wrap;
 }
+
+@media (max-width: 640px) {
+  .admin-page { padding: 16px 12px; }
+  .admin-header h1 { font-size: 1.45rem; }
+  .admin-section { padding: 14px; border-radius: 14px; }
+  .admin-form { grid-template-columns: 1fr; }
+  .admin-form-group input,
+  .admin-form-group select,
+  .admin-filter-input,
+  .admin-filter-select {
+    font-size: 16px;
+    width: 100%;
+    min-width: 0;
+  }
+  .admin-filter-row { width: 100%; }
+  .admin-submit-btn { width: 100%; }
+  .admin-table th, .admin-table td { padding: 10px 8px; font-size: 0.84rem; }
+}
