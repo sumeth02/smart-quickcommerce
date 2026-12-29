@@ -10,7 +10,8 @@ const ROLE_OPTIONS = [
   { value: "admin", label: "Admin (admin)" }
 ];
 
-export default function AdminPage({ onProductsChanged } = {}) {
+export default function AdminPage({ onProductsChanged, route, updateRoute } = {}) {
+  const tab = route?.adminTab === "products" ? "products" : "users";
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -164,7 +165,24 @@ export default function AdminPage({ onProductsChanged } = {}) {
         <p>Manage user accounts, roles, password reset policies, product catalog, and inventory.</p>
       </div>
 
-      {/* Registered Users & Role Management */}
+      <div className="manager-tabs" role="tablist" aria-label="Admin Sections">
+        <button
+          type="button"
+          className={tab === "users" ? "chip active" : "chip"}
+          onClick={() => updateRoute?.({ adminTab: "users" })}
+        >
+          👥 Accounts &amp; Roles
+        </button>
+        <button
+          type="button"
+          className={tab === "products" ? "chip active" : "chip"}
+          onClick={() => updateRoute?.({ adminTab: "products" })}
+        >
+          🛍️ Add &amp; Manage Products
+        </button>
+      </div>
+
+      {tab === "users" ? (
       <section className="admin-section">
         <h2>Accounts &amp; Role Management ({users.length})</h2>
         {error && <div className="admin-msg error">{error}</div>}
@@ -459,8 +477,9 @@ export default function AdminPage({ onProductsChanged } = {}) {
           </div>
         )}
       </section>
-
+      ) : (
       <ProductManager onProductsChanged={onProductsChanged} />
+      )}
     </div>
   );
 }

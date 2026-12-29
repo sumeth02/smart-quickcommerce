@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, getCurrentCustomer, getCustomerId, logout } from "./api.js";
 import Header from "./components/Header.jsx";
 import ProductGrid from "./components/ProductGrid.jsx";
@@ -19,7 +19,7 @@ export const LOCATIONS = [
   { label: "Montparnasse", lat: 48.8437, lng: 2.3245 }
 ];
 
-function getInitialLocation() {
+function getStoredLocation() {
   try {
     const saved = JSON.parse(localStorage.getItem("sqgs.location") || "null");
     if (saved && typeof saved.label === "string" && Number.isFinite(saved.lat) && Number.isFinite(saved.lng)) {
@@ -29,6 +29,15 @@ function getInitialLocation() {
     /* ignore storage errors */
   }
   return LOCATIONS[1];
+}
+
+function getInitialCart() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("sqgs.cart") || "{}");
+    return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+  } catch {
+    return {};
+  }
 }
 
 const ROLE_LABELS = {
@@ -73,25 +82,51 @@ function RoleHeader({ onGoHome, roleBadge, user, onLogout }) {
 }
 
 export default function App() {
-  const [location, setLocationState] = useState(getInitialLocation);
-  const [mapOpen, setMapOpen] = useState(false);
+  const { route, navigate, updateRoute } = useRoute();
+  const { view, category, search, cartOpen, mapOpen, trackingId } = route;
 
-  const setLocation = (nextLoc) => {
-    if (!nextLoc) return;
-    setLocationState(nextLoc);
+  const [storedLocation, setStoredLocation] = useState(getStoredLocation);
+  const location = route.loc || storedLocation;
+  const [mapDraft, setMapDraft] = useState(null);
+
+  const setLocation = useCallback(
+    (nextLoc) => {
+      if (!nextLoc) return;
+      setStoredLocation(nextLoc);
+      try {
+        localStorage.setItem("sqgs.location", JSON.stringify(nextLoc));
+      } catch {
+        /* ignore storage errors */
+      }
+      updateRoute({ loc: nextLoc });
+    },
+    [updateRoute]
+  );
+
+  // Sync URL-shared location to localStorage on load or browser history traversal
+  useEffect(() => {
+    if (!route.loc) return;
+    setStoredLocation(route.loc);
     try {
-      localStorage.setItem("sqgs.location", JSON.stringify(nextLoc));
+      localStorage.setItem("sqgs.location", JSON.stringify(route.loc));
     } catch {
       /* ignore storage errors */
     }
-  };
+  }, [route.loc]);
+
   const [catalog, setCatalog] = useState(null);
   const [catalogError, setCatalogError] = useState("");
-  const [search, setSearch] = useState("");
-  const [cart, setCart] = useState({}); // productId -> quantity
-  const { route, navigate } = useRoute();
-  const { view, category, cartOpen, trackingId } = route;
+  const [cart, setCart] = useState(getInitialCart); // productId -> quantity
+  const prevStoreIdRef = useRef(undefined);
   const [currentUser, setCurrentUser] = useState(getCurrentCustomer);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("sqgs.cart", JSON.stringify(cart));
+    } catch {
+      /* ignore storage errors */
+    }
+  }, [cart]);
 
   // Recompute customerId whenever user logs in or logs out.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -99,7 +134,7 @@ export default function App() {
   const role = currentUser?.role;
 
   const setView = (nextView, options = {}) => navigate(nextView, options);
-  const setShopState = (patch) => navigate("shop", { category, cartOpen, trackingId, ...patch });
+  const setShopState = (patch, options = {}) => updateRoute({ view: "shop", ...patch }, options);
 
   const getRoleHomeView = useCallback((userRole) => {
     if (userRole === "delivery") return "delivery";
@@ -109,24 +144,35 @@ export default function App() {
   }, []);
 
   const handleGoHome = () => {
-    if (role === "delivery" || role === "manager" || role === "admin") {
-      navigate(getRoleHomeView(role));
+    if (role === "delivery") {
+      navigate("delivery", { riderId: "" });
       return;
     }
-    setSearch("");
-    navigate("shop", { category: "All", cartOpen: false, trackingId: null });
+    if (role === "manager") {
+      navigate("manager", { managerTab: "orders", storeFilter: "all", packOrderId: null });
+      return;
+    }
+    if (role === "admin") {
+      navigate("admin", { adminTab: "users" });
+      return;
+    }
+    navigate("shop", { category: "All", search: "", cartOpen: false, mapOpen: false, trackingId: null });
   };
 
   const handleRoleLoginSuccess = (customer, nextView) => {
     setCurrentUser(customer);
-    navigate(nextView);
+    if (route.view === nextView) {
+      updateRoute({ view: nextView }, { replace: true });
+    } else {
+      navigate(nextView);
+    }
   };
 
   const handleLogout = () => {
     logout();
     setCurrentUser(null);
     setCart({});
-    navigate("shop", { category: "All", cartOpen: false, trackingId: null });
+    navigate("shop", { category: "All", search: "", cartOpen: false, mapOpen: false, trackingId: null });
   };
 
   const loadCatalog = useCallback(() => {
@@ -154,7 +200,14 @@ export default function App() {
     }
   }, [role, view, loadCatalog]);
 
-  useEffect(() => setCart({}), [catalog?.store?.id]);
+  useEffect(() => {
+    const storeId = catalog?.store?.id;
+    if (storeId === undefined) return;
+    if (prevStoreIdRef.current !== undefined && prevStoreIdRef.current !== storeId) {
+      setCart({});
+    }
+    prevStoreIdRef.current = storeId;
+  }, [catalog?.store?.id]);
 
   const forcePwModal = currentUser?.mustChangePassword ? (
     <ForcePasswordModal
@@ -169,7 +222,7 @@ export default function App() {
     return (
       <div className="app">
         <RoleHeader onGoHome={handleGoHome} roleBadge="Delivery Partner Portal" user={currentUser} onLogout={handleLogout} />
-        <DeliveryPage />
+        <DeliveryPage route={route} updateRoute={updateRoute} />
         <Footer />
         {forcePwModal}
       </div>
@@ -181,7 +234,7 @@ export default function App() {
     return (
       <div className="app">
         <RoleHeader onGoHome={handleGoHome} roleBadge="Store Manager Portal" user={currentUser} onLogout={handleLogout} />
-        <ManagerPage onProductsChanged={loadCatalog} />
+        <ManagerPage onProductsChanged={loadCatalog} route={route} updateRoute={updateRoute} />
         <Footer />
         {forcePwModal}
       </div>
@@ -193,7 +246,7 @@ export default function App() {
     return (
       <div className="app">
         <RoleHeader onGoHome={handleGoHome} roleBadge="Admin Console" user={currentUser} onLogout={handleLogout} />
-        <AdminPage onProductsChanged={loadCatalog} />
+        <AdminPage onProductsChanged={loadCatalog} route={route} updateRoute={updateRoute} />
         <Footer />
         {forcePwModal}
       </div>
@@ -259,8 +312,13 @@ export default function App() {
 
   const onOrderPlaced = (order) => {
     setCart({});
-    setShopState({ cartOpen: false, trackingId: order.id });
+    setShopState({ cartOpen: false, mapOpen: false, trackingId: order.id });
     loadCatalog();
+  };
+
+  const openMap = (draftLoc) => {
+    setMapDraft(draftLoc || null);
+    setShopState({ mapOpen: true, cartOpen: false, trackingId: null });
   };
 
   return (
@@ -271,16 +329,16 @@ export default function App() {
         onLocationChange={setLocation}
         store={catalog?.store}
         search={search}
-        onSearch={setSearch}
+        onSearch={(val) => setShopState({ search: val }, { replace: true })}
         cartCount={cartCount}
         cartTotal={cartTotal}
         user={currentUser}
-        onOpenCart={() => setShopState({ cartOpen: true, trackingId: null })}
-        onOpenOrders={() => setShopState({ trackingId: "list", cartOpen: false })}
+        onOpenCart={() => setShopState({ cartOpen: true, mapOpen: false, trackingId: null })}
+        onOpenOrders={() => setShopState({ trackingId: "list", cartOpen: false, mapOpen: false })}
         onOpenLogin={() => setView("login-user")}
         onLogout={handleLogout}
         onGoHome={handleGoHome}
-        onOpenMap={() => setMapOpen(true)}
+        onOpenMap={openMap}
       />
 
       <main className="main">
@@ -290,7 +348,7 @@ export default function App() {
             <h2>We don't deliver to {location.label} yet</h2>
             <p>{catalogError}. Open the map to pick a spot inside our 3 km Paris delivery zones or switch to a dark store hub.</p>
             <div className="empty-actions">
-              <button type="button" className="cart-btn" onClick={() => setMapOpen(true)}>
+              <button type="button" className="cart-btn" onClick={() => openMap()}>
                 🗺️ Open Map &amp; Pick Location
               </button>
               <button type="button" className="ghost" onClick={() => setLocation(LOCATIONS[1])}>
@@ -386,10 +444,16 @@ export default function App() {
       )}
       {mapOpen && (
         <LocationMapModal
-          initialLocation={location}
+          initialLocation={mapDraft || location}
           presets={LOCATIONS}
-          onSelectLocation={setLocation}
-          onClose={() => setMapOpen(false)}
+          onSelectLocation={(picked) => {
+            setMapDraft(null);
+            setLocation(picked);
+          }}
+          onClose={() => {
+            setMapDraft(null);
+            setShopState({ mapOpen: false });
+          }}
         />
       )}
       <Footer />
