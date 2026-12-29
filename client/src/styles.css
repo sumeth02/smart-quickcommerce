@@ -1,6 +1,10 @@
 :root {
-  /* Curated Pantone Brand System anchored by Pantone 1837 C */
+  /* Curated Pantone Brand System anchored by Pantone 1837 C + 6414 C */
   --pantone: #81d8d0;           /* Pantone 1837 C — Tiffany Blue */
+  --pantone-6414: #a7dd44;      /* Pantone 6414 C — Fresh Electric Lime */
+  --pantone-6414-soft: #f2fbe0;
+  --pantone-6414-border: #cde98d;
+  --pantone-6414-dark: #385809;
   --brand: #00a6a0;             /* Pantone 3272 C — Deep Aqua */
   --brand-dark: #064749;        /* Pantone 5463 C — Deep Petrol Teal */
   --brand-soft: #e6faf8;        /* Soft Ice Aqua wash */
@@ -34,8 +38,8 @@ body {
   background:
     radial-gradient(circle at 6% 0%, rgba(129, 216, 208, 0.30), transparent 36%),
     radial-gradient(circle at 92% 4%, rgba(255, 111, 97, 0.14), transparent 32%),
-    radial-gradient(circle at 15% 88%, rgba(247, 202, 201, 0.22), transparent 38%),
-    radial-gradient(circle at 86% 92%, rgba(240, 192, 90, 0.14), transparent 34%),
+    radial-gradient(circle at 12% 90%, rgba(167, 221, 68, 0.18), transparent 36%),
+    radial-gradient(circle at 86% 92%, rgba(247, 202, 201, 0.20), transparent 36%),
     var(--bg);
 }
 button { font: inherit; cursor: pointer; }
@@ -170,9 +174,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   border-radius: 26px;
   color: #fff;
   background:
-    radial-gradient(circle at 88% 16%, rgba(255, 111, 97, 0.56), transparent 42%),
-    radial-gradient(circle at 70% 94%, rgba(240, 192, 90, 0.34), transparent 40%),
-    radial-gradient(circle at 20% 100%, rgba(247, 202, 201, 0.20), transparent 36%),
+    radial-gradient(circle at 88% 16%, rgba(255, 111, 97, 0.50), transparent 42%),
+    radial-gradient(circle at 68% 96%, rgba(167, 221, 68, 0.42), transparent 40%),
+    radial-gradient(circle at 18% 95%, rgba(240, 192, 90, 0.22), transparent 36%),
     linear-gradient(125deg, #064749 0%, #007d79 44%, #00a6a0 76%, #81d8d0 100%);
   box-shadow: 0 18px 40px rgba(6, 71, 73, 0.24);
 }
@@ -183,7 +187,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-size: 0.74rem;
-  color: #fde68a;
+  color: var(--pantone-6414);
 }
 .hero h1 {
   margin: 0;
@@ -192,7 +196,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   line-height: 1.12;
   letter-spacing: -0.02em;
 }
-.hero h1 span { color: #fde047; }
+.hero h1 span { color: var(--pantone-6414); }
 .hero-sub { margin: 8px 0 0; opacity: 0.9; font-size: 0.94rem; }
 .hero-badges-group { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
 .hero-badge {
@@ -206,9 +210,9 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   font-size: 0.84rem;
 }
 .hero-badge.highlight {
-  background: rgba(240, 192, 90, 0.34);
-  border-color: rgba(240, 192, 90, 0.72);
-  color: #fff;
+  background: rgba(167, 221, 68, 0.92);
+  border-color: var(--pantone-6414);
+  color: var(--brand-dark);
 }
 
 /* Perks Bar */
@@ -237,8 +241,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   border: 1px solid var(--rose);
 }
 .perk-item:nth-child(3) .perk-icon {
-  background: var(--greenery-soft);
-  border: 1px solid #c3dcc1;
+  background: var(--pantone-6414-soft);
+  border: 1px solid var(--pantone-6414-border);
 }
 .perk-icon {
   font-size: 1.35rem;
@@ -339,13 +343,13 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   font-size: 0.66rem;
   font-weight: 800;
   letter-spacing: 0.04em;
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--pantone-6414-soft);
   backdrop-filter: blur(6px);
-  color: var(--brand-dark);
+  color: var(--pantone-6414-dark);
   padding: 3px 9px;
   border-radius: 999px;
-  border: 1px solid var(--brand-border);
-  box-shadow: 0 2px 6px rgba(17, 24, 39, 0.1);
+  border: 1px solid var(--pantone-6414-border);
+  box-shadow: 0 2px 6px rgba(6, 71, 73, 0.1);
 }
 
 .card-body {
@@ -488,7 +492,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .bill dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
 .bill .grand { border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 10px; }
 .bill .grand dt, .bill .grand dd { color: var(--ink); font-weight: 800; }
-.free { color: var(--green); font-weight: 800; }
+.free { color: var(--pantone-6414-dark); background: var(--pantone-6414-soft); padding: 1px 7px; border-radius: 999px; font-weight: 800; }
 .hint { margin: 6px 0 0; font-size: 0.78rem; color: var(--green); font-weight: 600; }
 .pay { border: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
 .pay legend { font-weight: 700; margin-bottom: 8px; }

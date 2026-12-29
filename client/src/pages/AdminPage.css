@@ -233,9 +233,9 @@
 }
 
 .badge-manager {
-  background: var(--greenery-soft);
-  border: 1px solid #c3dcc1;
-  color: var(--greenery-dark);
+  background: var(--pantone-6414-soft);
+  border: 1px solid var(--pantone-6414-border);
+  color: var(--pantone-6414-dark);
 }
 
 .badge-delivery {
