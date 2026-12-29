@@ -21,14 +21,14 @@ const PATH_TO_BASE = {
 };
 
 const VIEW_TITLES = {
-  shop: "QuickBasket · Shop",
-  "login-user": "QuickBasket · User Login",
-  "register-user": "QuickBasket · Create Account",
-  "login-delivery": "QuickBasket · Delivery Login",
-  delivery: "QuickBasket · Delivery Dashboard",
-  "login-manager": "QuickBasket · Store Manager Login",
-  manager: "QuickBasket · Store Manager",
-  admin: "QuickBasket · Admin Panel"
+  shop: "ViteMart · Shop",
+  "login-user": "ViteMart · User Login",
+  "register-user": "ViteMart · Create Account",
+  "login-delivery": "ViteMart · Delivery Login",
+  delivery: "ViteMart · Delivery Dashboard",
+  "login-manager": "ViteMart · Store Manager Login",
+  manager: "ViteMart · Store Manager",
+  admin: "ViteMart · Admin Panel"
 };
 
 const PAYMENT_METHODS = new Set(["card", "wallet", "cash_on_delivery"]);
@@ -251,22 +251,22 @@ export default function useRoute() {
   useEffect(() => {
     const subTitle =
       route.view === "shop" && route.trackingId === "list"
-        ? "QuickBasket · My Orders"
+        ? "ViteMart · My Orders"
         : route.view === "shop" && route.trackingId
-          ? `QuickBasket · Order #${route.trackingId}`
+          ? `ViteMart · Order #${route.trackingId}`
           : route.view === "shop" && route.cartOpen
-            ? "QuickBasket · Cart"
+            ? "ViteMart · Cart"
             : route.view === "shop" && route.mapOpen
               ? route.mapQ.trim()
-                ? `QuickBasket · Map: ${route.mapQ.trim()}`
-                : "QuickBasket · Delivery Map"
+                ? `ViteMart · Map: ${route.mapQ.trim()}`
+                : "ViteMart · Delivery Map"
               : route.view === "manager" && route.managerTab === "products"
-                ? "QuickBasket · Manager Products"
+                ? "ViteMart · Manager Products"
                 : route.view === "admin" && route.adminTab === "products"
-                  ? "QuickBasket · Admin Products"
+                  ? "ViteMart · Admin Products"
                   : route.view === "shop" && route.search.trim()
-                    ? `QuickBasket · Search: ${route.search.trim()}`
-                    : VIEW_TITLES[route.view] || "QuickBasket";
+                    ? `ViteMart · Search: ${route.search.trim()}`
+                    : VIEW_TITLES[route.view] || "ViteMart";
     document.title = subTitle;
   }, [route.view, route.trackingId, route.cartOpen, route.mapOpen, route.mapQ, route.search, route.managerTab, route.adminTab]);
 

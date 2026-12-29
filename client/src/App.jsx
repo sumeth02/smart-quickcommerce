@@ -55,10 +55,10 @@ function RoleHeader({ onGoHome, roleBadge, user, onLogout }) {
 
   return (
     <header className="role-header">
-      <a href="/" className="brand" onClick={handleBrandClick} aria-label="QuickBasket Home">
-        <span className="logo">QB</span>
+      <a href="/" className="brand" onClick={handleBrandClick} aria-label="ViteMart Home">
+        <img src="/logo.png" alt="ViteMart" className="logo" width="42" height="42" />
         <div>
-          <strong>QuickBasket</strong>
+          <strong>ViteMart</strong>
           <small>{roleBadge || "10-minute grocery delivery"}</small>
         </div>
       </a>
@@ -377,7 +377,7 @@ export default function App() {
           <>
             <section className="hero">
               <div>
-                <p className="hero-kicker">⚡ QuickCommerce by QuickBasket</p>
+                <p className="hero-kicker">⚡ QuickCommerce by ViteMart</p>
                 <h1>Groceries &amp; essentials in <span>10 minutes</span></h1>
                 <p className="hero-sub">From {catalog.store.name} · Direct to your doorstep</p>
               </div>

@@ -211,9 +211,9 @@ export default function LocationMapModal({
       if (!s.isOpen) continue;
       L.circle([s.lat, s.lng], {
         radius: s.radiusKm * 1000,
-        color: "#1d4ed8",
+        color: "#5b21b6",
         weight: 1.5,
-        fillColor: "#3b82f6",
+        fillColor: "#7c3aed",
         fillOpacity: 0.1
       }).addTo(layer);
 

@@ -153,7 +153,7 @@
   width: 48px;
   height: 48px;
   border-radius: 10px;
-  background: #f5efe6;
+  background: var(--surface-soft);
   border: 1px solid var(--line);
   display: flex;
   align-items: center;
@@ -242,7 +242,7 @@
 }
 
 .badge-customer {
-  background: #f1ede4;
+  background: var(--surface-soft);
   color: var(--muted);
 }
 
@@ -256,7 +256,7 @@
   margin: 0 0 14px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #eff6ff;
+  background: var(--brand-soft);
   border: 1px solid #bfdbfe;
   color: var(--brand-dark);
   font-size: 0.9rem;

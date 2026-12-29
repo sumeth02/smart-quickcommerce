@@ -78,7 +78,7 @@
 }
 
 .role-auth-tabs button.active {
-  background: #eff6ff;
+  background: var(--brand-soft);
   border-color: var(--brand);
   color: var(--brand);
 }
@@ -170,5 +170,5 @@
 
 .role-switch-btn:hover {
   border-color: var(--brand);
-  background: #eff6ff;
+  background: var(--brand-soft);
 }
